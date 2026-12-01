@@ -551,6 +551,8 @@ class ReadActivityViewModel : ViewModel() {
     private var isInApp: Boolean = true
     internal val followsBackgroundNarration: Boolean get() = !isInApp
     private var leftAppAt: ScrollIndex? = null
+    internal val ttsRestorationTarget: TTSHelper.TTSLine?
+        get() = ttsRestorationTarget(autoCenterTTS, currentTTSStatus, sentenceStarts.latest.value, _ttsLine.value)
     val translationManager = TranslationManager()
 
     fun leftApp() {
@@ -569,14 +571,10 @@ class ReadActivityViewModel : ViewModel() {
             }
         if (::ttsBookId.isInitialized) refreshPronunciationOverrides()
 
-        // Retained speech starts restore normal centering after the chapter list is committed.
+        // Running speech and paused selections restore centering after the chapter list is committed.
         // An ordinary bookmark seek would put the same sentence at the top and race that scroll.
         if (leftAt != null && resumeAt != null && leftAt != resumeAt) {
-            if (
-                autoCenterTTS &&
-                    currentTTSStatus == TTSHelper.TTSStatus.IsRunning &&
-                    sentenceStarts.latest.value != null
-            ) {
+            if (ttsRestorationTarget != null) {
                 updateReadArea()
             } else {
                 scrollToDesired(resumeAt)

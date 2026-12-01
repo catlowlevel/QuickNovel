@@ -37,7 +37,7 @@ class TTSSentenceStartsTest {
         assertEquals(listOf(first, current), centered)
         returned.cancelAndJoin()
 
-        // Another lifecycle transition during the same utterance must preserve manual scrolling.
+        // Reattaching does not report a new utterance; viewport restoration is handled separately.
         val sameSentenceReturn = collect()
         assertEquals(listOf(first, current), centered)
         sameSentenceReturn.cancelAndJoin()

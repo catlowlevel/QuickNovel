@@ -22,7 +22,7 @@ internal class TTSSentenceStarts {
     }
 }
 
-/** Reattaching to the same utterance must not undo a reader's manual scroll. */
+/** Repeated delivery of the same utterance does not count as a new speech start. */
 internal class TTSSentenceStartCursor {
     private var lastSequence: Long? = null
 

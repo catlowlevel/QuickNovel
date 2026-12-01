@@ -24,7 +24,7 @@ class TTSCenteringRequestTest {
     }
 
     @Test
-    fun aCompletedSentenceDoesNotRecenterOnReturnOrRepeatedDelivery() {
+    fun aCompletedSentenceIsRecheckedOnVisibilityRestorationWithoutReplayingDuplicateStarts() {
         val request = TTSCenteringRequest()
         val speech = start(1)
         request.onVisibilityChanged(true)
@@ -32,6 +32,22 @@ class TTSCenteringRequestTest {
         request.complete()
         repeat(3) {
             request.onVisibilityChanged(false)
+            request.onVisibilityChanged(true)
+            assertFalse(request.onSentenceStarted(speech))
+            assertTrue(request.canRun)
+            request.complete()
+            assertFalse(request.canRun)
+        }
+    }
+
+    @Test
+    fun duplicateSpeechAndVisibilityNotificationsWhileVisibleDoNotUndoManualReading() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.complete()
+        repeat(3) {
             request.onVisibilityChanged(true)
             assertFalse(request.onSentenceStarted(speech))
             assertFalse(request.canRun)
@@ -83,25 +99,28 @@ class TTSCenteringRequestTest {
     }
 
     @Test
-    fun hidingClearsALostTouchWithoutReplayingTheCanceledSentence() {
+    fun returningClearsALostTouchAndRechecksSpeechWithoutCenteringOnTouchRelease() {
         val request = TTSCenteringRequest()
         request.onVisibilityChanged(true)
         request.onSentenceStarted(start(1))
         request.onTouchStarted()
         request.onVisibilityChanged(false)
         request.onVisibilityChanged(true)
+        assertTrue(request.canRun)
+        request.complete()
         assertFalse(request.canRun)
         request.onSentenceStarted(start(2))
         assertTrue(request.canRun)
     }
 
     @Test
-    fun cancelingForPauseOrDisabledCenteringDoesNotReplayTheOldTargetOnReturn() {
+    fun stoppingOrDisablingCenteringDoesNotReplayTheOldTargetOnReturn() {
         val request = TTSCenteringRequest()
         val speech = start(1)
         request.onVisibilityChanged(true)
         request.onSentenceStarted(speech)
         request.cancel()
+        assertFalse(request.onPositionRestored())
         request.onVisibilityChanged(false)
         request.onVisibilityChanged(true)
         assertFalse(request.onSentenceStarted(speech))
@@ -109,5 +128,90 @@ class TTSCenteringRequestTest {
         // Replaying the same source sentence is a new utterance and may center again.
         request.onSentenceStarted(TTSSentenceStart(2, speech.line))
         assertTrue(request.canRun)
+    }
+
+    @Test
+    fun systemPositionRestorationRechecksACompletedTargetWithoutANewUtterance() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.complete()
+        assertFalse(request.onSentenceStarted(speech))
+        assertTrue(request.onPositionRestored())
+        assertTrue(request.canRun)
+        assertSame(speech.line, request.sentence)
+    }
+
+    @Test
+    fun visibilityAndPositionCallbacksCannotTakeScrollingFromAFingerThatIsStillDown() {
+        val request = TTSCenteringRequest()
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(start(1))
+        request.onTouchStarted()
+        request.onVisibilityChanged(true)
+        assertTrue(request.onPositionRestored())
+        assertFalse(request.canRun)
+        request.onTouchEnded()
+        assertFalse(request.canRun)
+        request.onSentenceStarted(start(2))
+        assertTrue(request.canRun)
+    }
+
+    @Test
+    fun pausingWhileHiddenKeepsTheTargetRestorableOnUnlock() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.complete()
+        request.onVisibilityChanged(false)
+        request.onPlaybackPaused()
+        assertFalse(request.canRun)
+        request.onVisibilityChanged(true)
+        assertTrue(request.canRun)
+        assertSame(speech.line, request.sentence)
+    }
+
+    @Test
+    fun aPauseStatusDeliveredAfterUnlockCannotCancelExplicitPositionRestoration() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.onPlaybackPaused()
+        assertFalse(request.canRun)
+        assertTrue(request.onPositionRestored(speech.line))
+        request.onPlaybackPaused()
+        assertTrue(request.canRun)
+    }
+
+    @Test
+    fun pausingDuringOrdinaryVisibleSpeechDoesNotStartAnotherScroll() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.onPlaybackPaused()
+        assertFalse(request.canRun)
+        request.onVisibilityChanged(true)
+        request.onTouchEnded()
+        assertFalse(request.onSentenceStarted(speech))
+        assertFalse(request.canRun)
+    }
+
+    @Test
+    fun aPausedHighlightCanReplaceLastSpeechWithoutInventingAnotherSpeechStart() {
+        val request = TTSCenteringRequest()
+        val speech = start(1)
+        val selection = TTSHelper.TTSLine("The shop closed.", 37, 53, 3)
+        request.onVisibilityChanged(true)
+        request.onSentenceStarted(speech)
+        request.onPlaybackPaused()
+        assertTrue(request.onPositionRestored(selection))
+        assertSame(selection, request.sentence)
+        assertTrue(request.canRun)
+        assertFalse(request.onSentenceStarted(speech))
+        assertSame(selection, request.sentence)
     }
 }

@@ -42,7 +42,10 @@ class TTSAutoCenteringLayoutTest {
                 location[1] + reader.height / 2,
             )
         }
-        val centering = TTSAutoCentering(reader, layout, adapter, { rows }, ::viewport, { true })
+        var playbackStatus = TTSHelper.TTSStatus.IsRunning
+        val centering = TTSAutoCentering(reader, layout, adapter, { rows }, ::viewport, {
+            playbackStatus != TTSHelper.TTSStatus.IsStopped
+        })
 
         init {
             reader.layoutManager = layout
@@ -150,6 +153,99 @@ class TTSAutoCenteringLayoutTest {
             SystemClock.sleep(200)
             scenario.onActivity { fixture.reader.suppressLayout(false) }
             await(scenario) { fixture.isCentered(speech) }
+        }
+    }
+
+    @Test
+    fun returningRepairsATopAlignedBookmarkEvenWhenTheCurrentSentenceWasAlreadyCentered() {
+        ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
+            lateinit var fixture: Fixture
+            scenario.onActivity { fixture = Fixture(it) }
+            val speech = fixture.speech(1, 10)
+            scenario.onActivity { fixture.centering.onSentenceStarted(speech) }
+            await(scenario) { fixture.isCentered(speech) }
+            SystemClock.sleep(100) // Allow the final geometry check to complete the request.
+            scenario.onActivity {
+                fixture.centering.onReaderHidden()
+                fixture.layout.scrollToPositionWithOffset(10, 0)
+            }
+            await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 10 && !fixture.reader.isLayoutRequested }
+            scenario.onActivity {
+                assertFalse(fixture.isCentered(speech))
+                fixture.centering.onSentenceStarted(speech) // The retained utterance has the same sequence.
+                fixture.centering.onReaderVisible()
+            }
+            await(scenario) { fixture.isCentered(speech) }
+        }
+    }
+
+    @Test
+    fun aLatePositionRestorationCanRecheckTheCurrentSentenceAfterCenteringCompleted() {
+        ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
+            lateinit var fixture: Fixture
+            scenario.onActivity { fixture = Fixture(it) }
+            val speech = fixture.speech(1, 10)
+            scenario.onActivity { fixture.centering.onSentenceStarted(speech) }
+            await(scenario) { fixture.isCentered(speech) }
+            SystemClock.sleep(100)
+            scenario.onActivity { fixture.layout.scrollToPositionWithOffset(10, 0) }
+            await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 10 && !fixture.reader.isLayoutRequested }
+            scenario.onActivity {
+                assertFalse(fixture.isCentered(speech))
+                assertTrue(fixture.centering.onPositionRestored(speech.line))
+            }
+            await(scenario) { fixture.isCentered(speech) }
+        }
+    }
+
+    @Test
+    fun unlockingAfterHiddenPauseCentersTheHighlightAndLeavesPlaybackPaused() {
+        ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
+            lateinit var fixture: Fixture
+            scenario.onActivity { fixture = Fixture(it) }
+            val speech = fixture.speech(1, 10)
+            scenario.onActivity { fixture.centering.onSentenceStarted(speech) }
+            await(scenario) { fixture.isCentered(speech) }
+            scenario.onActivity {
+                fixture.centering.onReaderHidden()
+                fixture.playbackStatus = TTSHelper.TTSStatus.IsPaused
+                fixture.centering.onPlaybackPaused()
+                fixture.layout.scrollToPositionWithOffset(10, 0)
+            }
+            await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 10 && !fixture.reader.isLayoutRequested }
+            scenario.onActivity {
+                val target = ttsRestorationTarget(true, fixture.playbackStatus, speech, speech.line)!!
+                fixture.centering.onReaderVisible()
+                assertTrue(fixture.centering.onPositionRestored(target))
+                // LiveData can deliver the paused status after the lifecycle callback.
+                fixture.centering.onPlaybackPaused()
+            }
+            await(scenario) { fixture.isCentered(speech) }
+            scenario.onActivity { assertEquals(TTSHelper.TTSStatus.IsPaused, fixture.playbackStatus) }
+        }
+    }
+
+    @Test
+    fun pausedResumeWithoutAVisibilityChangeCentersTheUnspokenHighlight() {
+        ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
+            lateinit var fixture: Fixture
+            scenario.onActivity { fixture = Fixture(it) }
+            val speech = fixture.speech(1, 10)
+            val selection = fixture.speech(2, 11)
+            scenario.onActivity { fixture.centering.onSentenceStarted(speech) }
+            await(scenario) { fixture.isCentered(speech) }
+            scenario.onActivity {
+                fixture.playbackStatus = TTSHelper.TTSStatus.IsPaused
+                fixture.centering.onPlaybackPaused()
+                fixture.layout.scrollToPositionWithOffset(11, 0)
+            }
+            await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 11 && !fixture.reader.isLayoutRequested }
+            scenario.onActivity {
+                val target = ttsRestorationTarget(true, fixture.playbackStatus, speech, selection.line)!!
+                assertTrue(fixture.centering.onPositionRestored(target))
+            }
+            await(scenario) { fixture.isCentered(selection) }
+            scenario.onActivity { assertEquals(TTSHelper.TTSStatus.IsPaused, fixture.playbackStatus) }
         }
     }
 }

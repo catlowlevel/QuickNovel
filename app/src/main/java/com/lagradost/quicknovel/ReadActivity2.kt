@@ -435,7 +435,15 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     }
 
     private var cachedChapter: List<SpanDisplay> = emptyList()
+
+    private fun restoreNarrationPosition(): Boolean {
+        if (!::ttsAutoCentering.isInitialized) return false
+        val target = viewModel.ttsRestorationTarget ?: return false
+        return ttsAutoCentering.onPositionRestored(target)
+    }
+
     private fun scrollToDesired() {
+        if (restoreNarrationPosition()) return
         val desired: ScrollIndex = viewModel.desiredIndex ?: return
         val adapterPosition =
             cachedChapter.indexOfFirst { display ->
@@ -452,6 +460,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         if (desired.char <= 0) return
 
         binding.realText.post {
+            // The narration target may have changed after this bookmark seek was queued.
+            if (restoreNarrationPosition()) return@post
             getAllLines().also { postLines(it) }.firstOrNull { line ->
                 line.index == desired.index && line.endChar >= desired.char
             }?.let { line ->
@@ -798,8 +808,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     private fun postDesired(view: View) {
         val currentDesired = viewModel.desiredIndex
         view.post {
-            viewModel.desiredIndex = currentDesired
-            scrollToDesired()
+            if (!restoreNarrationPosition()) {
+                viewModel.desiredIndex = currentDesired
+                scrollToDesired()
+            }
             updateTTSLine(viewModel.ttsLine.value)
         }
     }
@@ -807,7 +819,16 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     override fun onStart() {
         viewModel.resumedApp()
         super.onStart()
-        if (::ttsAutoCentering.isInitialized) ttsAutoCentering.onReaderVisible()
+        if (::ttsAutoCentering.isInitialized) {
+            ttsAutoCentering.onReaderVisible()
+            restoreNarrationPosition()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Unlocking can resume a paused window that never reached onStop/onStart.
+        restoreNarrationPosition()
     }
 
     override fun onPause() {
@@ -1395,7 +1416,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             textAdapter.updateUpcomingBlur(viewModel.blurUpcomingTTS, status)
             updateTTSProgress()
             updateTTSControls()
-            if (status != TTSHelper.TTSStatus.IsRunning) ttsAutoCentering.cancel()
+            when (status) {
+                TTSHelper.TTSStatus.IsPaused -> ttsAutoCentering.onPlaybackPaused()
+                TTSHelper.TTSStatus.IsStopped -> ttsAutoCentering.cancel()
+                TTSHelper.TTSStatus.IsRunning -> Unit
+            }
         }
 
         binding.apply {

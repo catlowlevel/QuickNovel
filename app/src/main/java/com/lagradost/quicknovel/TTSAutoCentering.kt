@@ -60,6 +60,20 @@ internal class TTSAutoCentering(
         if (request.onSentenceStarted(start)) schedule()
     }
 
+    /** Restore actual speech or a paused selection without inventing a speech-start event. */
+    fun onPositionRestored(line: TTSHelper.TTSLine): Boolean {
+        if (!enabled()) return false
+        if (!request.onPositionRestored(line)) return false
+        schedule()
+        return true
+    }
+
+    fun onPlaybackPaused() {
+        request.onPlaybackPaused()
+        stopAutomaticScroll()
+        retryPending()
+    }
+
     fun onReaderVisible() {
         request.onVisibilityChanged(true)
         retryPending()
