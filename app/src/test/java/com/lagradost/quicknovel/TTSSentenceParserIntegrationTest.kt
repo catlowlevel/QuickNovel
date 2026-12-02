@@ -66,15 +66,16 @@ class TTSSentenceParserIntegrationTest {
     }
 
     @Test
-    fun joinedHighlightsAndPlaybackUseTheSameAcronymAndSentenceBoundaries() {
+    fun joinedHighlightsUseSpeechCoordinatesButLeaveTheOriginalSentencePrefixUnmarked() {
         val source = "The A.I. watched\n\nhim. Another sentence."
         val plan = ParagraphFormatting.plan(source)
         val text = plan.apply(source)
         val highlights = joinedSentenceRanges(text, plan)
         val spoken = TTSHelper.ttsParseText(text, 2)
-        assertEquals(listOf("The A.I. watched him."), highlights.map { text.substring(it.start, it.end) })
-        assertEquals(spoken.first().startChar, highlights.single().start)
+        assertEquals(listOf("him."), highlights.map { text.substring(it.start, it.end) })
+        assertEquals(text.indexOf("him"), highlights.single().start)
         assertEquals(spoken.first().endChar, highlights.single().end)
+        assertEquals(listOf("The A.I. watched him.", "Another sentence."), spoken.map { it.speakOutMsg })
     }
 
     @Test(timeout = 3_000)

@@ -57,7 +57,7 @@ class ReaderParagraphPresentationTest {
         assertEquals(2, joined.ttsLines.size)
         assertEquals(3, source.ttsLines.size)
         assertEquals(
-            listOf("He looked at her with surprise."),
+            listOf("her with surprise."),
             joined.joinedSentences.map { joined.rendered.subSequence(it.start, it.end).toString() },
         )
         assertTrue(source.joinedSentences.isEmpty())

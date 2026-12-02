@@ -2,7 +2,7 @@ package com.lagradost.quicknovel
 
 internal data class JoinedSentenceRange(val start: Int, val end: Int)
 
-/** Both sides of a removed paragraph break belong to the affected sentence(s). */
+/** Mark appended continuations, from the removed break through the end of the affected sentence. */
 internal fun joinedSentenceRanges(text: String, plan: ParagraphFormatPlan): List<JoinedSentenceRange> {
     if (text.isEmpty() || plan.joins.isEmpty()) return emptyList()
     val sentences = TTSSentenceParser.split(text)
@@ -11,13 +11,12 @@ internal fun joinedSentenceRanges(text: String, plan: ParagraphFormatPlan): List
     var first = 0
     for (join in plan.joins) {
         val boundary = plan.displayCharacter(join.start)
-        val left = (boundary - 1).coerceIn(0, text.lastIndex)
-        val right = (boundary + join.replacement.length).coerceIn(0, text.lastIndex)
-        while (first < sentences.lastIndex && sentences[first].end <= left) first++
-        var last = first
-        while (last < sentences.lastIndex && sentences[last + 1].start <= right) last++
-        val start = sentences[first].start
-        val end = sentences[last].end
+        val right = (boundary + join.replacement.length).coerceIn(0, text.length)
+        while (first < sentences.size && sentences[first].end <= right) first++
+        val sentence = sentences.getOrNull(first) ?: break
+        val start = maxOf(right, sentence.start)
+        val end = sentence.end
+        if (start >= end) continue
         val previous = ranges.lastOrNull()
         if (previous != null && start <= previous.end) {
             ranges[ranges.lastIndex] = JoinedSentenceRange(previous.start, maxOf(previous.end, end))
