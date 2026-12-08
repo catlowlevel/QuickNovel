@@ -20,6 +20,5 @@ internal object WebViewBrowserCookies : BrowserCookieStore {
     fun recordUserAgent(url: String, agent: String) {
         val host = url.toHttpUrlOrNull()?.host ?: return
         if (getKey<String>(USER_AGENTS, host) != agent) setKey(USER_AGENTS, host, agent)
-        WebViewResolver.webViewUserAgent = agent
     }
 }

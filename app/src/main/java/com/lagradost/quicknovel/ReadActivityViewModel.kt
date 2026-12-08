@@ -28,20 +28,14 @@ import coil3.request.Disposable
 import coil3.request.ImageRequest
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.module.kotlin.readValue
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
-import com.google.mlkit.nl.translate.TranslateRemoteModel
-import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.Translator
-import com.google.mlkit.nl.translate.TranslatorOptions
+import com.lagradost.cloudstream4.AppSettings
 import com.lagradost.quicknovel.BaseApplication.Companion.context
 import com.lagradost.quicknovel.BaseApplication.Companion.getKey
 import com.lagradost.quicknovel.BaseApplication.Companion.getKeyClass
 import com.lagradost.quicknovel.BaseApplication.Companion.removeKey
 import com.lagradost.quicknovel.BaseApplication.Companion.setKey
 import com.lagradost.quicknovel.BaseApplication.Companion.setKeyClass
-import com.lagradost.quicknovel.BookDownloader2Helper.getQuickChapter
 import com.lagradost.quicknovel.BookDownloader2Helper.quickStreamCache
 import com.lagradost.quicknovel.CommonActivity.TAG
 import com.lagradost.quicknovel.CommonActivity.showToast
@@ -58,6 +52,12 @@ import com.lagradost.quicknovel.ai.AiProviderException
 import com.lagradost.quicknovel.ai.AiSummaryChapterSource
 import com.lagradost.quicknovel.ai.AiSummaryOutput
 import com.lagradost.quicknovel.ai.AiSummaryRenderer
+import com.lagradost.quicknovel.downloader.BookDownloader.downloadChapter
+import com.lagradost.quicknovel.downloader.BookFileHandle
+import com.lagradost.quicknovel.downloader.BookFiles.resetApiLastRequestTime
+import com.lagradost.quicknovel.downloader.BookReader
+import com.lagradost.quicknovel.downloader.BookState
+import com.lagradost.quicknovel.downloader.copy
 import com.lagradost.quicknovel.mvvm.Resource
 import com.lagradost.quicknovel.mvvm.letInner
 import com.lagradost.quicknovel.mvvm.logError
@@ -80,7 +80,6 @@ import com.lagradost.quicknovel.util.CoilImagesPlugin
 import com.lagradost.quicknovel.util.CoilImagesPlugin.CoilStore
 import com.lagradost.quicknovel.util.Coroutines.ioSafe
 import com.lagradost.quicknovel.util.Coroutines.runOnMainThread
-import com.lagradost.quicknovel.util.SubtitleHelper
 import com.lagradost.quicknovel.util.countWords
 import com.lagradost.quicknovel.util.translation.TranslationManager
 import com.lagradost.quicknovel.util.translation.models.TranslatorAgents
@@ -118,10 +117,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.URLDecoder
 import java.security.MessageDigest
+import java.util.BitSet
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
@@ -185,6 +183,8 @@ class PreferenceDelegateLiveView<T : Any>(
 
 abstract class AbstractBook {
     open fun chapterBrowserUrl(index: Int): String? = null
+    abstract val id: Int
+    abstract val offset: Int
 
     open fun resolveUrl(url: String): String {
         return url
@@ -207,9 +207,8 @@ abstract class AbstractBook {
             // read file and not save
             val stream = this.loadImage(image)
             return if (stream != null) {
-                 BookDownloader2Helper.decodeSafeBitmap(data = stream.readBytes())
-            }
-            else null
+                BookDownloader2Helper.decodeSafeBitmap(data = stream.readBytes())
+            } else null
         } catch (t: Throwable) {
             logError(t)
             null
@@ -261,6 +260,12 @@ class QuickBook(data: QuickStreamData) : AbstractBook() {
 
     override fun chapterId(index: Int): String = data.data[index].url
 
+    override val id: Int = BookDownloader2Helper.generateId(
+        apiName = data.meta.apiName,
+        name = data.meta.name,
+        author = data.meta.author
+    )
+    override val offset: Int = 0
     override fun resolveUrl(url: String): String {
         return Apis.getApiFromNameNull(data.meta.apiName)?.fixUrl(url) ?: url
     }
@@ -289,12 +294,44 @@ class QuickBook(data: QuickStreamData) : AbstractBook() {
 
     override suspend fun getChapterData(index: Int, reload: Boolean): String {
         val ctx = context ?: throw ErrorLoadingException("Invalid context")
-        return ctx.getQuickChapter(
-            data.meta,
-            data.data[index],
-            index,
-            reload
-        )?.html ?: throw ErrorLoadingException("Error loading chapter")
+
+        /**
+         * Somewhat dirty to include it here, but it should work fine
+         */
+        val files = BookFileHandle(
+            apiName = data.meta.apiName,
+            author = data.meta.author,
+            name = data.meta.name,
+            fileDir = ctx.filesDir,
+            cacheDir = ctx.cacheDir
+        )
+        files.directoryFile().mkdirs()
+        val file = files.chapterFile(index)
+        if (reload || !file.exists()) {
+            val chapter = data.data[index]
+            val api = Apis.getApiFromNameOrNull(data.meta.apiName)
+                ?: throw ErrorLoadingException("No api")
+            resetApiLastRequestTime(api = api, handle = null)
+            val success = downloadChapter(
+                files = files,
+                api = api,
+                chapterUrl = chapter.url,
+                chapterName = chapter.name,
+                chapterIndex = index,
+            )
+            if (!success) {
+                throw ErrorLoadingException("Chapter failed")
+            }
+            BookState.updateDownloadState(id = files.id, notify = false) {
+                copy(
+                    downloadedChapters = downloadedChapters.copy().apply { set(index) },
+                    pendingChapters = pendingChapters.copy().apply { clear(index) }
+                )
+            }
+        }
+        val text = file.readText()
+        val newline = text.indexOf('\n')
+        return text.substring(newline + 1)
     }
 
     override fun expand(last: String): Boolean {
@@ -341,25 +378,39 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
 
     override fun chapterId(index: Int): String = allTocReferences[index].completeHref
 
-    private val allTocReferences: List<TOCReference>
-    init {
+    override val id: Int = BookReader.getId(data)
+    override val offset: Int = BookReader.getOffset(data)
+
+    private val spineIndexMap: Map<me.ag2s.epublib.domain.Resource?, Int> =
+        data.spine.spineReferences.mapIndexed { index, ref -> ref.resource to index }.toMap()
+
+    private fun getSpineIndex(res: me.ag2s.epublib.domain.Resource?): Int = spineIndexMap[res] ?: -1
+
+    private val allTocReferences: List<TOCReference> = run {
         val flatTOC = mutableListOf<TOCReference>()
         fun flatten(refs: List<TOCReference>) {
-            refs.forEach { ref ->
-                //this variable is to corrupted epubs
-                val isValid = data.spine.getResourceIndex(ref.resource) != -1
-                if(isValid){
-                    flatTOC.add(ref)
-                    if (ref.children != null && ref.children.isNotEmpty()) {
-                        flatten(ref.children)
+            for (ref in refs) {
+                if (getSpineIndex(ref.resource) == -1) continue
+
+                val children = ref.children
+                if (!children.isNullOrEmpty()) {
+                    val childResources = children.mapNotNull { it.resource }.toSet()
+                    if (ref.resource == null || !childResources.contains(ref.resource)) {
+                        flatTOC.add(ref)
                     }
+                    flatten(children)
+                } else {
+                    flatTOC.add(ref)
                 }
             }
         }
         flatten(data.tableOfContents.tocReferences)
 
+        val distinctTOC = flatTOC.distinctBy { getSpineIndex(it.resource) }
+            .sortedBy { getSpineIndex(it.resource) }
+
         //this is to corrupted epubs
-        allTocReferences = if (flatTOC.size <= 1) {
+        if (distinctTOC.size <= 1) {
             data.spine.spineReferences
                 .filter { it.isLinear }
                 .mapIndexed { index, spineRef ->
@@ -367,7 +418,24 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
                     TOCReference(res.title ?: "Chapter ${index + 1}", res)
                 }
         } else {
-            flatTOC
+            val titleCounts = mutableMapOf<String, Int>()
+            buildList {
+                val firstSpineIdx = getSpineIndex(distinctTOC.firstOrNull()?.resource)
+                // Some EPUBs, such as light novel EPUBs, have introductory images that aren't included in the TOC
+                if (firstSpineIdx > 0) {
+                    data.spine.getResource(0)?.let { firstSpineRes ->
+                        add(TOCReference(data.title ?: "Cover", firstSpineRes))
+                    }
+                }
+                addAll(distinctTOC)
+            }.map { ref -> // Make each chapter title unique
+                val rawTitle = ref.title ?: "Chapter"
+                val count = (titleCounts[rawTitle] ?: 0) + 1
+                titleCounts[rawTitle] = count
+                if (count > 1) TOCReference(rawTitle + "\u200B".repeat(count), ref.resource, ref.fragmentId, ref.children)
+                else ref
+
+            }
         }
     }
 
@@ -379,7 +447,11 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
     }
 
     override fun loadImage(image: String): InputStream? {
-        val decodedImage = try { URLDecoder.decode(image, "UTF-8") } catch (e: Exception) { image }
+        val decodedImage = try {
+            URLDecoder.decode(image, "UTF-8")
+        } catch (e: Exception) {
+            image
+        }
         val res = data.resources.resourceMap[decodedImage]
             ?: data.resources.resourceMap[image]
         return res?.inputStream
@@ -396,18 +468,50 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
 
     override fun getLoadingStatus(index: Int): String? = null
 
+    private fun processResourceHtml(resource: org.jsoup.nodes.Document, basePath: String): String {
+        resource.select("img, image").forEach { img ->
+            val attrName = if (img.tagName() == "image") "xlink:href" else "src"
+            var src = img.attr(attrName)
+            if (src.isNotEmpty() && !src.startsWith("http") && !src.startsWith("data:")) {
+                try {
+                    val decodedSrc = URLDecoder.decode(src, "UTF-8")
+                    src = resolveRelativePath(basePath, decodedSrc)
+                } catch (e: Throwable) {
+                    logError(e)
+                }
+            }
+            val targetImg = if (img.tagName() == "image") {
+                val newImg = resource.createElement("img")
+                newImg.attr("src", src)
+                img.replaceWith(newImg)
+                newImg
+            } else {
+                img.attr("src", src)
+                img
+            }
+            targetImg.before("<br/>")
+            targetImg.after("<br/>")
+        }
+        return resource.body().html()
+    }
+
     override suspend fun getChapterData(index: Int, reload: Boolean): String {
         val start = allTocReferences[index].resource
         val startIdx = data.spine.getResourceIndex(start)
 
         val end = allTocReferences.getOrNull(index + 1)?.resource
-        var endIdx = data.spine.getResourceIndex(end)
-        if (endIdx == -1) {
-            endIdx = data.spine.spineReferences.size
-        }
+        val endIdx = data.spine.getResourceIndex(end)
         val builder = StringBuilder()
 
-        for (i in startIdx until endIdx) {
+        val indices = if (endIdx != -1 && endIdx > startIdx) { //Normal epubs
+            startIdx until endIdx
+        } else if (startIdx != -1) { //when TOC order is different from Spine
+            startIdx until (startIdx + 1)
+        } else {
+            IntRange.EMPTY
+        }
+
+        for (i in indices) {
             try {
                 val ref = data.spine.spineReferences[i]
 
@@ -417,28 +521,19 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
                 val html = ref.resource.reader.readText()
                 val doc = Jsoup.parse(html)
                 val basePath = ref.resource.href.substringBeforeLast("/", "")
+                builder.append(processResourceHtml(doc, basePath))
+            } catch (t: Throwable) {
+                logError(t)
+            }
+        }
 
-                doc.select("img, image").forEach { img ->
-                    val attrName = if (img.tagName() == "image") "xlink:href" else "src"
-                    var src = img.attr(attrName)
-                    if (src.isNotEmpty() && !src.startsWith("http") && !src.startsWith("data:")) {
-                        try {
-                            val decodedSrc = URLDecoder.decode(src, "UTF-8")
-                            src = resolveRelativePath(basePath, decodedSrc)
-                        } catch (e: Throwable) {
-                            logError(e)
-                        }
-                    }
-                    if (img.tagName() == "image") {
-                        val newImg = doc.createElement("img")
-                        newImg.attr("src", src)
-                        img.replaceWith(newImg)
-                    } else {
-                        img.attr("src", src)
-                    }
-                }
-
-                builder.append(doc.body().html())
+        //For corrupted EPUBs where the TOC contains orphaned resources.
+        if (builder.isEmpty() && start != null) {
+            try {
+                val html = start.reader.readText()
+                val doc = Jsoup.parse(html)
+                val basePath = start.href.substringBeforeLast("/", "")
+                builder.append(processResourceHtml(doc, basePath))
             } catch (t: Throwable) {
                 logError(t)
             }
@@ -697,7 +792,11 @@ class ReadActivityViewModel : ViewModel() {
         }
 
     var mlSettings
-        get() = getKey<MLSettings>(EPUB_CURRENT_ML, book.title()) ?: MLSettings("en", "en", TranslatorAgents.OFFLINE)
+        get() = getKey<MLSettings>(EPUB_CURRENT_ML, book.title()) ?: MLSettings(
+            "en",
+            "en",
+            TranslatorAgents.OFFLINE
+        )
         set(value) = setKey(EPUB_CURRENT_ML, book.title(), value)
 
     private val _chapterData: MutableLiveData<ChapterUpdate> =
@@ -810,8 +909,6 @@ class ReadActivityViewModel : ViewModel() {
     }
 
 
-
-
     /** lower padding for preloading current-chapterPaddingBottom*/
     private var initPaddingBottom = 1//these are to reduce loadings times
     private var chapterPaddingBottom: Int = 1
@@ -861,7 +958,7 @@ class ReadActivityViewModel : ViewModel() {
         postLoading: Boolean = false,
     ) {
         val range =
-            if(!notify) (index - initPaddingBottom..index + initPaddingTop)
+            if (!notify) (index - initPaddingBottom..index + initPaddingTop)
             else (index - chapterPaddingBottom..index + chapterPaddingTop)
 
         for (idx in range) {
@@ -872,7 +969,7 @@ class ReadActivityViewModel : ViewModel() {
     }
 
     private fun updateIndex(index: Int) {
-        val range = (index - chapterPaddingBottom .. index + chapterPaddingTop)
+        val range = (index - chapterPaddingBottom..index + chapterPaddingTop)
         val needToLoad = range.any { !requested.contains(it) }
         if (needToLoad)
             ioSafe {
@@ -1119,7 +1216,8 @@ class ReadActivityViewModel : ViewModel() {
             val data = safeApiCall {
                 book.getChapterData(index, reload)
             }.map { text ->
-                val rawText = preParseHtml(text, authorNotes)
+                val settings = context?.let { AppSettings(it) }
+                val rawText = preParseHtml(text, settings?.reader?.authorNotes?.get() ?: false)
                 // val renderedBuilder = SpannableStringBuilder()
                 // val lengths : IntArray
                 // val nodes : Array<Node>
@@ -1211,7 +1309,10 @@ class ReadActivityViewModel : ViewModel() {
         return sb.toString()
     }
 
-    private fun getFinalTranslatedText(spans: ArrayList<TextSpan>, translatedLines: List<String>):Pair<SpannableStringBuilder, ArrayList<TextSpan>>{
+    private fun getFinalTranslatedText(
+        spans: ArrayList<TextSpan>,
+        translatedLines: List<String>
+    ): Pair<SpannableStringBuilder, ArrayList<TextSpan>> {
         val builder = SpannableStringBuilder()
         val out = ArrayList<TextSpan>()
         spans.forEachIndexed { i, originalSpan ->
@@ -1220,7 +1321,7 @@ class ReadActivityViewModel : ViewModel() {
                 if (hasImage)
                     originalSpan.text
                 else
-                    (translatedLines.getOrNull(i)?: return@forEachIndexed).toSpanned()
+                    (translatedLines.getOrNull(i) ?: return@forEachIndexed).toSpanned()
             val start = builder.length
             builder.append(finalText)
             val end = builder.length
@@ -1246,7 +1347,8 @@ class ReadActivityViewModel : ViewModel() {
             val agentSuffix = currentSettings.agent.title.ifEmpty { TranslatorAgents.OFFLINE.title }
 
             //the file
-            val filePrefix = "ml_${textHash}.${currentSettings.from}_to_${currentSettings.to}.$agentSuffix"
+            val filePrefix =
+                "ml_${textHash}.${currentSettings.from}_to_${currentSettings.to}.$agentSuffix"
 
             // read from cache if it exists
             // we assume that parseTextToSpans is equivalent from restoring from the builder
@@ -1263,7 +1365,7 @@ class ReadActivityViewModel : ViewModel() {
                 }
                 return@safe null
             }
-            if(cachedData != null) return cachedData
+            if (cachedData != null) return cachedData
 
 
             val translatedList = translationManager.translate(
@@ -1377,7 +1479,11 @@ class ReadActivityViewModel : ViewModel() {
             translationManager.release()
 
             if (settings.isValid() && settings.agent == TranslatorAgents.OFFLINE) {
-                translationManager.prepareModel(settings.from, settings.to, downloadIfNeeded = allowDownload)
+                translationManager.prepareModel(
+                    settings.from,
+                    settings.to,
+                    downloadIfNeeded = allowDownload
+                )
             }
             mlSettings = settings
         } catch (_: TimeoutException) {
@@ -1692,6 +1798,7 @@ class ReadActivityViewModel : ViewModel() {
             if (previous == TTSHelper.TTSStatus.IsStopped && value == TTSHelper.TTSStatus.IsRunning) {
                 startTTSWorker()
             }
+            TTSNotifications.updatePlaybackState(value)
         }
 
     fun stopTTS() {
@@ -2104,6 +2211,7 @@ class ReadActivityViewModel : ViewModel() {
     /** sets the metadata and global vars used as well as keys */
     private var lastChangeIndex: ScrollIndex? = null
     private var lastScrollMs: Long = 0
+    private var scrollSaveJob: kotlinx.coroutines.Job? = null
     private fun changeIndex(scrollIndex: ScrollIndex, alsoTitle: Boolean = true, chapter: Int = scrollIndex.index) {
         desiredIndex = scrollIndex
         currentIndex = chapter
@@ -2112,38 +2220,40 @@ class ReadActivityViewModel : ViewModel() {
         // the majority of the time is spent on setKey, and because this is called from onscroll
         // this fixes lag
         lastChangeIndex = scrollIndex
-        if (System.currentTimeMillis() > lastScrollMs + 200L) {
+        // skip if the previous save is still running: since 3.9.2 saves run on IO concurrently,
+        // and a slow save otherwise lets unbounded parallel saves (each copying the prefs map) pile up
+        if (scrollSaveJob?.isActive != true && System.currentTimeMillis() > lastScrollMs + 1000L) {
             lastScrollMs = System.currentTimeMillis()
-            setScrollKeys(scrollIndex)
+            scrollSaveJob = setScrollKeys(scrollIndex)
         }
     }
 
-    private fun setScrollKeys(scrollIndex: ScrollIndex) {
+    private fun setScrollKeys(scrollIndex: ScrollIndex) = viewModelScope.launch(Dispatchers.IO) {
+        val ctx = context ?: return@launch
         val originalCharacter = if (scrollIndex.index in 0 until book.size())
             summaryTextViews.originalPosition(book.playbackId(), book.chapterId(scrollIndex.index))?.character else null
         val sourceCharacter = (chapterData[scrollIndex.index] as? Resource.Success)?.value?.let {
             displayedChapter(it).sourceCharacter(scrollIndex.char)
         } ?: scrollIndex.char
-        setKey(
-            EPUB_CURRENT_POSITION_READ_AT,
-            "${book.title()}/${scrollIndex.index}",
-            System.currentTimeMillis()
-        )
+        val id = book.id.toString()
+        val title = book.title()
+        val correctedPosition = book.offset + scrollIndex.index
+        val bits = (getKey<ByteArray>(EPUB_BITSET_POSITION, id)?.let { BitSet.valueOf(it) }
+            ?: BitSet()).apply { set(correctedPosition) }.toByteArray()
 
-        setKey(
-            EPUB_CURRENT_POSITION_SCROLL_CHAR,
-            book.title(),
-            originalCharacter ?: sourceCharacter
+        // one editor + one apply for all keys: each separate edit copies the whole prefs map
+        val editor = DataStore.editor(ctx)
+        editor.setKey(EPUB_CURRENT_POSITION_READ_AT, "$title/${scrollIndex.index}", System.currentTimeMillis())
+        editor.setKey(EPUB_CURRENT_POSITION_SCROLL_CHAR, title, originalCharacter ?: sourceCharacter)
+        editor.setKey(EPUB_CURRENT_POSITION, title, scrollIndex.index)
+        editor.setKey(EPUB_CURRENT_VISUAL_POSITION, id, correctedPosition)
+        editor.setKey(EPUB_BITSET_POSITION, id, bits)
+        editor.setKey(
+            EPUB_CURRENT_POSITION_CHAPTER,
+            title,
+            book.getChapterTitle(scrollIndex.index).asString(ctx)
         )
-        setKey(EPUB_CURRENT_POSITION, book.title(), scrollIndex.index)
-
-        context?.let {
-            setKey(
-                EPUB_CURRENT_POSITION_CHAPTER,
-                book.title(),
-                book.getChapterTitle(scrollIndex.index).asString(it)
-            )
-        }
+        editor.apply()
     }
 
     fun scrollToDesired(scrollIndex: ScrollIndex) {
@@ -2191,7 +2301,6 @@ class ReadActivityViewModel : ViewModel() {
     }*/
 
 
-
     // FUCK ANDROID WITH ALL MY HEART
     // SEE https://stackoverflow.com/questions/45960265/android-o-oreo-8-and-higher-media-buttons-issue WHY
     private var dummySound: MediaPlayer? = null
@@ -2234,7 +2343,7 @@ class ReadActivityViewModel : ViewModel() {
         ttsSession?.release()
         ttsSession = null
         translationManager.release()
-        if(::book.isInitialized) {
+        if (::book.isInitialized) {
             BookDownloader2.chapterReadChanged(book.title())
         }
     }
@@ -2255,7 +2364,6 @@ class ReadActivityViewModel : ViewModel() {
 
 
     var scrollWithVolume by PreferenceDelegate(EPUB_SCROLL_VOL, true, Boolean::class)
-    var authorNotes by PreferenceDelegate(EPUB_AUTHOR_NOTES, true, Boolean::class)
     private var paragraphFormattingEnabled by PreferenceDelegate(EPUB_JOIN_BROKEN_PARAGRAPHS, false, Boolean::class)
     val joinBrokenParagraphs: Boolean
         get() = paragraphFormattingEnabled
@@ -2426,14 +2534,20 @@ class ReadActivityViewModel : ViewModel() {
         mlToLanguageLive
     )
 
-    val mlTranslationAgentLive: MutableLiveData<String> = MutableLiveData(TranslatorAgents.OFFLINE.name)
+    val mlTranslationAgentLive: MutableLiveData<String> =
+        MutableLiveData(TranslatorAgents.OFFLINE.name)
     var mlTranslationAgent by PreferenceDelegateLiveView(
         "ml_translation_agent",
         TranslatorAgents.OFFLINE.name,
         String::class,
         mlTranslationAgentLive
     )
-    val currentAgent get() = try { TranslatorAgents.valueOf(mlTranslationAgent) } catch (e: Exception) { TranslatorAgents.OFFLINE }
+    val currentAgent
+        get() = try {
+            TranslatorAgents.valueOf(mlTranslationAgent)
+        } catch (e: Exception) {
+            TranslatorAgents.OFFLINE
+        }
     /*
    // Moved up to ensure correct initialization order. Having it lower caused a race condition  // where the default 'false' value was loaded before the actual saved preference.
     var mlSettings

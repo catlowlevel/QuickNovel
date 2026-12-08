@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.Voice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -97,6 +98,7 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlin.properties.Delegates
 import com.google.android.material.tabs.TabLayout
+import com.lagradost.cloudstream4.AppSettings
 import com.lagradost.quicknovel.ReadActivityViewModel.MLSettings.Companion.AUTO_LANG
 import com.lagradost.quicknovel.util.SubtitleHelper
 import com.lagradost.quicknovel.util.UIHelper.fixSystemBarsPadding
@@ -835,6 +837,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         ttsKeyboardShortcuts.clear()
         floatingTTSControls.cancelGestures()
         if (::ttsAutoCentering.isInitialized) ttsAutoCentering.onReaderTouchEnded()
+        if (::textAdapter.isInitialized && ::textLayoutManager.isInitialized &&
+            binding.realText.childCount > 0) {
+            onScroll()
+        }
         super.onPause()
     }
 
@@ -1550,6 +1556,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             addOnScrollListener(object :
                 RecyclerView.OnScrollListener() {
                 var updateFromCode = false
+                var lastProgressUpdateMs = 0L
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (dy != 0 && !updateFromCode) {
                         var rdy = dy
@@ -1589,6 +1596,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         if (delta != 0 && canScrollVertically(delta)) {
                             //updateFromCode = true
                             scrollBy(0, delta)
+                        }
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastProgressUpdateMs >= 100L) {
+                            lastProgressUpdateMs = now
+                            onScroll()
                         }
                     } else {
                         updateFromCode = false
@@ -2043,9 +2055,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     viewModel.scrollWithVolume = isChecked
                 }
 
-                readSettingsAuthorNotes.isChecked = viewModel.authorNotes
+                val settings = AppSettings(this@ReadActivity2)
+
+                readSettingsAuthorNotes.isChecked = settings.reader.authorNotes.get()
                 readSettingsAuthorNotes.setOnCheckedChangeListener { _, isChecked ->
-                    viewModel.authorNotes = isChecked
+                    settings.reader.authorNotes.set(isChecked)
                     viewModel.refreshChapters()
                 }
 

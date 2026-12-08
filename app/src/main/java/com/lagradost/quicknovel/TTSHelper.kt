@@ -26,6 +26,7 @@ import org.jsoup.Jsoup
 import java.util.Locale
 import java.util.Stack
 import kotlin.math.roundToInt
+import kotlin.text.replace
 
 
 class TTSSession(
@@ -184,7 +185,9 @@ class TTSSession(
 
             val canSetLanguage = pendingTTS.setLanguage(
                 pendingTTS.availableLanguages?.firstOrNull { it.displayName == langName }
-                    ?: Locale.US)
+                ?: pendingTTS.availableLanguages?.firstOrNull { it.language.equals(Locale.getDefault().language, ignoreCase = true) }
+                ?: Locale.US
+            )
             pendingTTS.voice =
                 pendingTTS.voices?.firstOrNull { it.name == voiceName }
                     ?: pendingTTS.defaultVoice
