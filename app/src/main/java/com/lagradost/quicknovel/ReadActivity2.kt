@@ -315,6 +315,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     viewModel.forwardsTTS()
                     return true
                 } else if (viewModel.scrollWithVolume) {
+                    viewModel.onReaderNavigation()
                     binding.realText.smoothScrollBy(0, (getBottomY() - getTopY()).coerceAtLeast(0) / 2)
 
                     return true
@@ -326,6 +327,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     viewModel.backwardsTTS()
                     return true
                 } else if (viewModel.scrollWithVolume) {
+                    viewModel.onReaderNavigation()
                     binding.realText.smoothScrollBy(0, -(getBottomY() - getTopY()).coerceAtLeast(0) / 2)
 
                     return true
@@ -1617,6 +1619,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 //this is to reduce onScroll calls
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     super.onScrollStateChanged(recyclerView, newState)
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING) viewModel.onReaderNavigation()
                     if(newState == RecyclerView.SCROLL_STATE_SETTLING || newState == RecyclerView.SCROLL_STATE_IDLE){
                         onScroll()
                     }

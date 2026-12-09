@@ -197,6 +197,7 @@ abstract class AbstractBook {
     abstract fun getChapterTitle(index: Int): UiText
     abstract fun getLoadingStatus(index: Int): String?
     abstract fun playbackId(): String
+    open fun legacyPlaybackIds(): List<String> = emptyList()
     abstract fun chapterId(index: Int): String
 
     @Throws
@@ -374,7 +375,9 @@ class QuickBook(data: QuickStreamData) : AbstractBook() {
 }
 
 class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractBook() {
-    override fun playbackId(): String = ttsPlaybackBookKey("epub", sourceUri)
+    private val persistentId = epubPlaybackBookKey(data)
+    override fun playbackId(): String = persistentId
+    override fun legacyPlaybackIds(): List<String> = listOf(ttsPlaybackBookKey("epub", sourceUri))
 
     override fun chapterId(index: Int): String = allTocReferences[index].completeHref
 
@@ -651,7 +654,7 @@ class ReadActivityViewModel : ViewModel() {
     val translationManager = TranslationManager()
 
     fun leftApp() {
-        lastChangeIndex?.let { setScrollKeys(it) }
+        scrollProgress.flush()
         synchronized(this) {
             leftAppAt = desiredIndex
             isInApp = false
@@ -1586,12 +1589,13 @@ class ReadActivityViewModel : ViewModel() {
 
                 // cant assume we know a chapter max as it can expand
 
-                val desiredChapterName = getKey<String>(EPUB_CURRENT_POSITION_CHAPTER, book.title())
-                val desiredChapterIndex =
-                    (0 until book.size()).firstOrNull {
-                        loadedBook.value.getChapterTitle(it)
-                            .asStringNull(context) == desiredChapterName
-                    } ?: getKey<Int>(EPUB_CURRENT_POSITION, book.title()) ?: 0
+                val savedBookmark = getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId())
+                val savedChapter = savedBookmark?.resolveChapter((0 until book.size()).map(book::chapterId))
+                val desiredChapterIndex = savedChapter ?: legacyReaderChapter(
+                    getKey<Int>(EPUB_CURRENT_POSITION, book.title()),
+                    getKey<String>(EPUB_CURRENT_POSITION_CHAPTER, book.title()),
+                    (0 until book.size()).map { book.getChapterTitle(it).asString(context) },
+                )
                 val loadedChapterIndex =
                     maxOf(desiredChapterIndex, 0)
 
@@ -1628,7 +1632,7 @@ class ReadActivityViewModel : ViewModel() {
                     showToast("Resize $loadedChapterIndex -> $currentIndex", Toast.LENGTH_LONG)
                 }
 
-                val sourceChar = getKey(
+                val sourceChar = savedBookmark?.character?.takeIf { savedChapter != null } ?: getKey(
                     EPUB_CURRENT_POSITION_SCROLL_CHAR, book.title()
                 ) ?: 0
                 val char = chapterMutex.withLock {
@@ -1668,6 +1672,13 @@ class ReadActivityViewModel : ViewModel() {
         summaryRenderer = AiSummaryRenderer(context.applicationContext)
         summaryChapterChanges.update { it + 1 }
         ttsBookId = book.playbackId()
+        val prefs = context.getSharedPrefs()
+        val migration = prefs.edit()
+        migrateReaderPreferences(ttsBookId, book.legacyPlaybackIds(),
+            read = { prefs.getString(it, null) },
+            write = { key, value -> migration.putString(key, value) },
+        )
+        migration.apply()
         refreshPronunciationOverrides()
         ttsBookmark = getKey<TTSPlaybackBookmark>(EPUB_TTS_POSITION, ttsBookId)
         _title.postValue(book.title())
@@ -1983,9 +1994,14 @@ class ReadActivityViewModel : ViewModel() {
                         }
                     }
                     val position = TTSPlaybackBookmark(chapter, sentence, book.chapterId(chapter), character)
-                    if (ttsBookmark == position) return
-                    setKey(EPUB_TTS_POSITION, ttsBookId, position)
-                    ttsBookmark = position
+                    synchronized(this@ReadActivityViewModel) {
+                        if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) return
+                        if (ttsBookmark != position) {
+                            setKey(EPUB_TTS_POSITION, ttsBookId, position)
+                            ttsBookmark = position
+                        }
+                        rememberNarrationPosition(ReaderBookmark(chapter, position.chapterId, character ?: line.startChar))
+                    }
                 }
 
                 var notifiedChapterAndStatus: Pair<Int, TTSHelper.TTSStatus>? = null
@@ -2209,49 +2225,70 @@ class ReadActivityViewModel : ViewModel() {
     }
 
     /** sets the metadata and global vars used as well as keys */
-    private var lastChangeIndex: ScrollIndex? = null
+    private val scrollProgress = ReaderProgressSaver<ReaderBookmark>(::persistReaderPosition)
+    private var narrationResumeBookmark: ReaderBookmark? = null
     private var lastScrollMs: Long = 0
     private var scrollSaveJob: kotlinx.coroutines.Job? = null
+
+    /** A lifecycle/layout callback can still report chapters above the last spoken sentence. */
+    @Synchronized
+    internal fun rememberNarrationPosition(position: ReaderBookmark) {
+        narrationResumeBookmark = position
+        saveReaderProgress(position)
+    }
+
+    /** Reading manually after stopping narration takes ownership of the resume position. */
+    @Synchronized
+    fun onReaderNavigation() {
+        if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) narrationResumeBookmark = null
+    }
+
+    @Synchronized
     private fun changeIndex(scrollIndex: ScrollIndex, alsoTitle: Boolean = true, chapter: Int = scrollIndex.index) {
         desiredIndex = scrollIndex
         currentIndex = chapter
         if (alsoTitle) publishChapterInfo()
 
-        // the majority of the time is spent on setKey, and because this is called from onscroll
-        // this fixes lag
-        lastChangeIndex = scrollIndex
-        // skip if the previous save is still running: since 3.9.2 saves run on IO concurrently,
-        // and a slow save otherwise lets unbounded parallel saves (each copying the prefs map) pile up
-        if (scrollSaveJob?.isActive != true && System.currentTimeMillis() > lastScrollMs + 1000L) {
-            lastScrollMs = System.currentTimeMillis()
-            scrollSaveJob = setScrollKeys(scrollIndex)
-        }
-    }
-
-    private fun setScrollKeys(scrollIndex: ScrollIndex) = viewModelScope.launch(Dispatchers.IO) {
-        val ctx = context ?: return@launch
-        val originalCharacter = if (scrollIndex.index in 0 until book.size())
-            summaryTextViews.originalPosition(book.playbackId(), book.chapterId(scrollIndex.index))?.character else null
+        if (!::book.isInitialized || scrollIndex.index !in 0 until book.size()) return
+        val chapterId = book.chapterId(scrollIndex.index)
+        val originalCharacter = summaryTextViews.originalPosition(book.playbackId(), chapterId)?.character
         val sourceCharacter = (chapterData[scrollIndex.index] as? Resource.Success)?.value?.let {
             displayedChapter(it).sourceCharacter(scrollIndex.char)
         } ?: scrollIndex.char
+        saveReaderProgress(narrationResumeBookmark ?:
+            ReaderBookmark(scrollIndex.index, chapterId, originalCharacter ?: sourceCharacter))
+    }
+
+    private fun saveReaderProgress(position: ReaderBookmark) {
+        scrollProgress.update(position)
+        // Throttle preference map copies, and let at most one periodic save run at a time.
+        if (scrollSaveJob?.isActive != true && System.currentTimeMillis() > lastScrollMs + 1000L) {
+            lastScrollMs = System.currentTimeMillis()
+            scrollSaveJob = viewModelScope.launch(Dispatchers.IO) { scrollProgress.flush() }
+        }
+    }
+
+    private fun persistReaderPosition(position: ReaderBookmark) {
+        val ctx = context ?: return
+        if (!::book.isInitialized || position.chapter !in 0 until book.size()) return
         val id = book.id.toString()
         val title = book.title()
-        val correctedPosition = book.offset + scrollIndex.index
+        val correctedPosition = book.offset + position.chapter
         val bits = (getKey<ByteArray>(EPUB_BITSET_POSITION, id)?.let { BitSet.valueOf(it) }
             ?: BitSet()).apply { set(correctedPosition) }.toByteArray()
 
         // one editor + one apply for all keys: each separate edit copies the whole prefs map
         val editor = DataStore.editor(ctx)
-        editor.setKey(EPUB_CURRENT_POSITION_READ_AT, "$title/${scrollIndex.index}", System.currentTimeMillis())
-        editor.setKey(EPUB_CURRENT_POSITION_SCROLL_CHAR, title, originalCharacter ?: sourceCharacter)
-        editor.setKey(EPUB_CURRENT_POSITION, title, scrollIndex.index)
+        editor.setKey(EPUB_READER_BOOKMARK, book.playbackId(), position)
+        editor.setKey(EPUB_CURRENT_POSITION_READ_AT, "$title/${position.chapter}", System.currentTimeMillis())
+        editor.setKey(EPUB_CURRENT_POSITION_SCROLL_CHAR, title, position.character)
+        editor.setKey(EPUB_CURRENT_POSITION, title, position.chapter)
         editor.setKey(EPUB_CURRENT_VISUAL_POSITION, id, correctedPosition)
         editor.setKey(EPUB_BITSET_POSITION, id, bits)
         editor.setKey(
             EPUB_CURRENT_POSITION_CHAPTER,
             title,
-            book.getChapterTitle(scrollIndex.index).asString(ctx)
+            book.getChapterTitle(position.chapter).asString(ctx)
         )
         editor.apply()
     }
@@ -2269,19 +2306,16 @@ class ReadActivityViewModel : ViewModel() {
         if (currentTTSStatus != TTSHelper.TTSStatus.IsStopped) {
             currentTTSStatus = TTSHelper.TTSStatus.IsStopped
         }
+        onReaderNavigation()
 
         // set loading
         _loadingStatus.postValue(Resource.Loading())
 
         // load the chapters
         updateIndexAsync(index, notify = false, postLoading = true)
-        // set the keys
-        setKey(EPUB_CURRENT_POSITION, book.title(), index)
-        setKey(EPUB_CURRENT_POSITION_SCROLL_CHAR, book.title(), 0)
-
-        // set the state
-        desiredIndex = ScrollIndex(index, 0, 0)
-        currentIndex = index
+        // Save chapter identity, title and character together, including an unscrolled chapter.
+        changeIndex(ScrollIndex(index, 0, 0))
+        scrollProgress.flush()
         desiredTTSIndex = ScrollIndex(index, 0, 0)
 
         // push the update
@@ -2339,7 +2373,7 @@ class ReadActivityViewModel : ViewModel() {
         dummySound?.release()
         dummySound = null
         //println("onCleared===${System.currentTimeMillis()}")
-        lastChangeIndex?.let { setScrollKeys(it) }
+        scrollProgress.flush()
         ttsSession?.release()
         ttsSession = null
         translationManager.release()
@@ -2392,7 +2426,7 @@ class ReadActivityViewModel : ViewModel() {
             leftAppAt = leftAt
             if (reading != null) {
                 changeIndex(reading)
-                setScrollKeys(reading)
+                scrollProgress.flush()
             }
             publishChapterInfo()
             updateReadArea(seekToDesired = true)
