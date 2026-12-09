@@ -252,9 +252,38 @@
     <string name="tts_override_regex_hint">Use $1 or ${name} for groups. Empty skips matches.</string>
     <string name="tts_override_regex_short">Regex</string>
     <string name="tts_override_show_help">Regex help</string>
-    <string name="tts_override_hide_help">Hide regex help</string>
-    <string name="tts_override_regex_replacement_hint">Use $1, $2… for captured groups, ${name} for a named group, or $0 for the whole match. Use \\$ for a literal dollar sign and \\\\ for a literal backslash. Example: (Li) (Wei) → $2 $1 reads Wei Li. Leave empty to remove matches.</string>
-    <string name="tts_override_matching_hint">Use \\b for word boundaries, such as \\bLi\\b to match Li as a whole word.</string>
+    <string name="tts_regex_intro">Use patterns for flexible matching. Leave Regex off for simple text replacements.</string>
+    <string name="tts_regex_patterns">Patterns</string>
+    <string name="tts_regex_repetitions">Repetitions</string>
+    <string name="tts_regex_word_code" translatable="false">\\bcat\\b</string>
+    <string name="tts_regex_word_description">Whole word “cat”, excluding “catch”.</string>
+    <string name="tts_regex_word_examples">\\bcat\\b → cat, not catch\n\\bfox\\b → fox, not foxtrot</string>
+    <string name="tts_regex_characters_code" translatable="false">\\d · \\s · .</string>
+    <string name="tts_regex_characters_description">Digit · whitespace · any character except a line break.</string>
+    <string name="tts_regex_characters_examples">\\d → 3, 8\n\\s → space, tab\nc.t → cat, cot</string>
+    <string name="tts_regex_choices_code" translatable="false">[abc] · a|b · ^ · $</string>
+    <string name="tts_regex_choices_description">One listed character · either alternative · start · end of input.</string>
+    <string name="tts_regex_choices_examples">[abc] → a, c\ncat|dog → cat, dog\n^cat → cat at the start\ncat$ → cat at the end</string>
+    <string name="tts_regex_escape_code" translatable="false">\\.</string>
+    <string name="tts_regex_escape_description">Escape a special character to match it literally: \\. matches a period.</string>
+    <string name="tts_regex_escape_examples">\\. → .\n\\? → ?\n\\( → (</string>
+    <string name="tts_regex_quantifiers_code" translatable="false">\? · * · +</string>
+    <string name="tts_regex_quantifiers_description">Repeat the preceding item: optional · zero or more · one or more.</string>
+    <string name="tts_regex_quantifiers_examples">colou?r → color, colour\nab*c → ac, abbc\nab+c → abc, abbc</string>
+    <string name="tts_regex_counts_code" translatable="false">{n} · {n,} · {n,m}</string>
+    <string name="tts_regex_counts_description">Repeat exactly n · at least n · between n and m times.</string>
+    <string name="tts_regex_counts_examples">\\d{4} → 2024, 5678\nz{2,} → zz, zzzz\nx{2,4} → xx, xxxx</string>
+    <string name="tts_regex_groups_code" translatable="false">(red) (fox) → $2 $1</string>
+    <string name="tts_regex_groups_description">Parentheses capture groups. Reuse them with $1, $2… Result: fox red.</string>
+    <string name="tts_regex_groups_examples">Pattern: (\\w+) (\\w+)\nRead as: $2 $1\nred fox → fox red\nblue bird → bird blue</string>
+    <string name="tts_regex_references_code" translatable="false">$0 · ${name}</string>
+    <string name="tts_regex_references_description">Whole match · named group, written (?&lt;name&gt;…) in Pattern.</string>
+    <string name="tts_regex_references_examples">(?&lt;pet&gt;cat|dog) → ${pet}!\ncat → cat! · dog → dog!\n(cat|dog) → [$0]\ncat → [cat] · dog → [dog]</string>
+    <string name="tts_regex_replacement_escape_code" translatable="false">\\$ · \\\\</string>
+    <string name="tts_regex_replacement_escape_description">Literal dollar sign · literal backslash in Read as.</string>
+    <string name="tts_regex_replacement_escape_examples">\\$5 → $5\nfolder\\\\file → folder\\file</string>
+    <string name="tts_regex_empty_replacement">Leave Read as empty to skip matched text during speech.</string>
+    <string name="tts_regex_tips">Type single backslashes in Pattern. Matching ignores case unless Case sensitive is on. Rules run in order on speech segments. Preview checks the combined result before saving.</string>
     <string name="tts_override_regex">Regular expression</string>
     <string name="tts_override_literal">Text match</string>
     <string name="tts_override_case_sensitive">Case sensitive</string>

@@ -130,7 +130,7 @@
         </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/help_toggle"
+            android:id="@+id/regex_help"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
@@ -141,17 +141,6 @@
             android:textAllCaps="false"
             android:textColor="?attr/textColor"
             android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/help_details"
-            style="@style/AppTextViewStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingBottom="8dp"
-            android:text="@string/tts_override_regex_replacement_hint"
-            android:textColor="?attr/grayTextColor"
-            android:textSize="14sp"
-            android:visibility="gone" />
 
     </LinearLayout>
 </ScrollView>

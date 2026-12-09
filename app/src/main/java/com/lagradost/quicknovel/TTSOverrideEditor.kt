@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.ColorUtils
@@ -25,6 +26,8 @@ import com.lagradost.quicknovel.databinding.TtsOverrideEditBinding
 import com.lagradost.quicknovel.databinding.TtsOverrideItemBinding
 import com.lagradost.quicknovel.databinding.TtsOverrideListBinding
 import com.lagradost.quicknovel.databinding.TtsOverridePreviewBinding
+import com.lagradost.quicknovel.databinding.TtsRegexHelpBinding
+import com.lagradost.quicknovel.databinding.TtsRegexHelpItemBinding
 import com.lagradost.quicknovel.util.UIHelper.colorFromAttribute
 import com.lagradost.quicknovel.util.toPx
 
@@ -52,8 +55,15 @@ internal class TTSOverrideEditor(
     private var backAction: (() -> Unit)? = null
     private var leavePage: (() -> Unit)? = null
     private var previewPlayback: TTSPreviewPlayback? = null
+    private var regexHelpDialog: AlertDialog? = null
 
     private data class Action(val label: Int, val run: () -> Unit)
+
+    private data class RegexHelpRow(
+        @StringRes val syntax: Int,
+        @StringRes val explanation: Int,
+        @StringRes val examples: Int,
+    )
 
     private fun showPage(
         view: View,
@@ -147,6 +157,7 @@ internal class TTSOverrideEditor(
             }
         lifecycle?.addObserver(observer)
         dialog.setOnDismissListener {
+            regexHelpDialog?.dismiss()
             lifecycle?.removeObserver(observer)
             leavePage?.invoke()
             leavePage = null
@@ -247,28 +258,14 @@ internal class TTSOverrideEditor(
                     duplicates.joinToString(", ") { scopeName(it) },
                 )
         }
-        var helpExpanded = false
-        fields.helpDetails.text =
-            context.getString(R.string.tts_override_regex_replacement_hint) +
-                "\n\n" +
-                context.getString(R.string.tts_override_matching_hint)
         fun updateReplacementHint() {
             val regex = fields.regex.isChecked
             fields.findLabel.setText(if (regex) R.string.tts_override_pattern else R.string.tts_override_find)
             fields.replacementHint.setText(
                 if (regex) R.string.tts_override_regex_hint else R.string.tts_override_replacement_hint
             )
-            if (!regex) helpExpanded = false
-            fields.helpToggle.isVisible = regex
-            fields.helpDetails.isVisible = regex && helpExpanded
-            fields.helpToggle.setText(
-                if (helpExpanded) R.string.tts_override_hide_help else R.string.tts_override_show_help
-            )
         }
-        fields.helpToggle.setOnClickListener {
-            helpExpanded = !helpExpanded
-            updateReplacementHint()
-        }
+        fields.regexHelp.setOnClickListener { showRegexHelp() }
         fields.regex.setOnCheckedChangeListener { _, _ ->
             updateReplacementHint()
             updateDuplicateWarning()
@@ -334,6 +331,50 @@ internal class TTSOverrideEditor(
         }
         showEditor()
         fields.find.requestFocus()
+    }
+
+    private fun showRegexHelp() {
+        if (regexHelpDialog?.isShowing == true) return
+        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .hideSoftInputFromWindow(dialog.currentFocus?.windowToken, 0)
+        val help = TtsRegexHelpBinding.inflate(inflater)
+        fun addRows(parent: ViewGroup, vararg rows: RegexHelpRow) {
+            rows.forEach { (syntax, explanation, samples) ->
+                TtsRegexHelpItemBinding.inflate(inflater, parent, true).apply {
+                    code.setText(syntax)
+                    description.setText(explanation)
+                    examples.setText(samples)
+                }
+            }
+        }
+        addRows(help.patterns,
+            RegexHelpRow(R.string.tts_regex_word_code, R.string.tts_regex_word_description, R.string.tts_regex_word_examples),
+            RegexHelpRow(R.string.tts_regex_characters_code, R.string.tts_regex_characters_description, R.string.tts_regex_characters_examples),
+            RegexHelpRow(R.string.tts_regex_choices_code, R.string.tts_regex_choices_description, R.string.tts_regex_choices_examples),
+            RegexHelpRow(R.string.tts_regex_escape_code, R.string.tts_regex_escape_description, R.string.tts_regex_escape_examples),
+        )
+        addRows(help.repetitions,
+            RegexHelpRow(R.string.tts_regex_quantifiers_code, R.string.tts_regex_quantifiers_description, R.string.tts_regex_quantifiers_examples),
+            RegexHelpRow(R.string.tts_regex_counts_code, R.string.tts_regex_counts_description, R.string.tts_regex_counts_examples),
+        )
+        addRows(help.replacements,
+            RegexHelpRow(R.string.tts_regex_groups_code, R.string.tts_regex_groups_description, R.string.tts_regex_groups_examples),
+            RegexHelpRow(R.string.tts_regex_references_code, R.string.tts_regex_references_description, R.string.tts_regex_references_examples),
+            RegexHelpRow(R.string.tts_regex_replacement_escape_code, R.string.tts_regex_replacement_escape_description, R.string.tts_regex_replacement_escape_examples),
+        )
+        val popup = AlertDialog.Builder(context)
+            .setTitle(R.string.tts_override_show_help)
+            .setView(help.root)
+            .setPositiveButton(R.string.done, null)
+            .create()
+        regexHelpDialog = popup
+        popup.setOnDismissListener { if (regexHelpDialog === popup) regexHelpDialog = null }
+        popup.setOnShowListener {
+            // Leave room for the title and Done button, including landscape and large fonts.
+            help.root.layoutParams.height = (context.resources.configuration.screenHeightDp * 0.6f).toInt().toPx
+            help.root.requestLayout()
+        }
+        popup.show()
     }
 
     private fun preview(previewRules: List<TTSWordOverride>, returnTo: () -> Unit) {
