@@ -2113,6 +2113,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         },
                         pauseNarration = viewModel::pauseForTTSPreview,
                         currentParagraph = viewModel::pronunciationPreviewParagraph,
+                        importStore = viewModel.pronunciationImportStore(),
                     )
                     .show()
                 }

@@ -1675,11 +1675,19 @@ class ReadActivityViewModel : ViewModel() {
         ttsBookId = book.playbackId()
         val prefs = context.getSharedPrefs()
         val migration = prefs.edit()
-        migrateReaderPreferences(ttsBookId, book.legacyPlaybackIds(),
-            read = { prefs.getString(it, null) },
-            write = { key, value -> migration.putString(key, value) },
-        )
-        migration.apply()
+        synchronized(ttsOverrideWriteLock) {
+            migrateReaderPreferences(ttsBookId, book.legacyPlaybackIds(),
+                read = { prefs.getString(it, null) },
+                write = { key, value -> migration.putString(key, value) },
+            )
+            migration.apply()
+        }
+        runCatching {
+            TTSOverrideImportStore(context, ttsBookId).register(TTSOverrideBookInfo(
+                ttsBookId, book.title(), book.author(),
+                (book as? QuickBook)?.data?.meta?.apiName ?: "EPUB", book.legacyPlaybackIds(),
+            ))
+        }.onFailure(::logError)
         refreshPronunciationOverrides()
         ttsBookmark = getKey<TTSPlaybackBookmark>(EPUB_TTS_POSITION, ttsBookId)
         _title.postValue(book.title())
@@ -1745,22 +1753,21 @@ class ReadActivityViewModel : ViewModel() {
                 else emptyList(),
         )
 
+    internal fun pronunciationImportStore(): TTSOverrideImportStore? {
+        if (!::ttsBookId.isInitialized) return null
+        return context?.let { TTSOverrideImportStore(it, ttsBookId, ::refreshPronunciationOverrides) }
+    }
+
     internal fun updatePronunciationOverrides(collections: TTSOverrideCollections) {
         if (!::ttsBookId.isInitialized) return
         val appContext = context ?: return
         // Persist both scopes together so a transfer cannot lose a rule between writes.
-        appContext
-            .getSharedPrefs()
-            .edit()
-            .putString(
-                EPUB_TTS_WORD_OVERRIDES,
-                DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.global)),
-            )
-            .putString(
-                ttsLocalOverrideKey(ttsBookId),
-                DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.local)),
-            )
-            .apply()
+        synchronized(ttsOverrideWriteLock) {
+            appContext.getSharedPrefs().edit()
+                .putString(EPUB_TTS_WORD_OVERRIDES, DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.global)))
+                .putString(ttsLocalOverrideKey(ttsBookId), DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.local)))
+                .apply()
+        }
         val rules = collections.effectiveRules()
         speechPlans.update(rules)
         pronunciationOverridesLive.value = rules

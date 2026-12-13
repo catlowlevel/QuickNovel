@@ -39,6 +39,7 @@ internal class TTSOverrideEditor(
     private val createPreviewOutput: () -> TTSPreviewOutput,
     private val pauseNarration: () -> Unit,
     private val currentParagraph: () -> String? = { null },
+    private val importStore: TTSOverrideImportStore? = null,
 ) {
     private class MatchHighlight(color: Int) : BackgroundColorSpan(color)
 
@@ -57,6 +58,7 @@ internal class TTSOverrideEditor(
     private var leavePage: (() -> Unit)? = null
     private var previewPlayback: TTSPreviewPlayback? = null
     private var regexHelpDialog: AlertDialog? = null
+    private var importer: TTSOverrideImporter? = null
 
     private data class Action(val label: Int, val run: () -> Unit)
 
@@ -158,6 +160,8 @@ internal class TTSOverrideEditor(
             }
         lifecycle?.addObserver(observer)
         dialog.setOnDismissListener {
+            importer?.close()
+            importer = null
             regexHelpDialog?.dismiss()
             lifecycle?.removeObserver(observer)
             leavePage?.invoke()
@@ -169,6 +173,8 @@ internal class TTSOverrideEditor(
     }
 
     private fun showList() {
+        importer?.close()
+        importer = null
         updateList()
         showPage(
             binding.root,
@@ -180,6 +186,8 @@ internal class TTSOverrideEditor(
     }
 
     private fun updateList() {
+        binding.importRules.isVisible = scope == TTSOverrideScope.Local && importStore != null
+        binding.importRules.setOnClickListener { showImport() }
         TTSOverrideScope.entries.forEach { entry ->
             binding.scopeTabs.getTabAt(entry.ordinal)?.text =
                 context.getString(R.string.tts_override_scope_count, scopeName(entry), collections.rules(entry).size)
@@ -191,6 +199,33 @@ internal class TTSOverrideEditor(
         binding.empty.isVisible = rules.isEmpty()
         binding.rules.isVisible = rules.isNotEmpty()
         adapter.notifyDataSetChanged()
+    }
+
+    private fun showImport() {
+        val store = importStore ?: return
+        importer?.close()
+        importer = TTSOverrideImporter(
+            context, store,
+            render = { page ->
+                showPage(page.view, page.title,
+                    positive = Action(page.primaryLabel ?: R.string.done) { page.primary?.invoke() },
+                    negative = Action(R.string.tts_override_back) { if (page.backEnabled) page.back() },
+                    neutral = page.preview?.let { Action(R.string.tts_override_preview, it) },
+                    back = { if (page.backEnabled) page.back() },
+                )
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                    isVisible = page.primary != null
+                    isEnabled = page.primaryEnabled
+                }
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = page.backEnabled
+            },
+            setPrimaryEnabled = { dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = it },
+            preview = { proposed, back -> preview(proposed.effectiveRules(), back) },
+            finished = { updated ->
+                if (updated != null) collections = updated
+                showList()
+            },
+        ).also { it.show() }
     }
 
     private fun scopeName(scope: TTSOverrideScope): String =
