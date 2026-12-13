@@ -650,7 +650,10 @@ object BookDownloader2Helper {
     internal fun Context.quickStreamCache(): FileQuickStreamCache =
         FileQuickStreamCache(File(filesDir, "reader-resume"))
 
-    internal fun Context.savedQuickStream(meta: QuickStreamMetaData, sourceUrl: String): QuickStreamData? =
+    internal fun Context.savedQuickStream(
+        meta: QuickStreamMetaData,
+        sourceUrl: String
+    ): QuickStreamData? =
         quickStreamCache().load(meta, sourceUrl, File(cacheDir, getFilePath(meta, -1)))
 
     suspend fun Context.getQuickChapter(
@@ -983,8 +986,8 @@ object NotificationHelper {
     }
 
     fun Context.createNotificationChannel() {
-        if(hasCreatedNotChanel) {
-           return
+        if (hasCreatedNotChanel) {
+            return
         }
         hasCreatedNotChanel = true
         // Create the NotificationChannel, but only on API 26+ because
@@ -1277,7 +1280,13 @@ object BookDownloader2 {
                 loadSaved = {
                     context?.let { ctx ->
                         with(BookDownloader2Helper) {
-                            ctx.savedQuickStream(QuickStreamMetaData(card.author, card.name, card.apiName), card.url)
+                            ctx.savedQuickStream(
+                                QuickStreamMetaData(
+                                    card.author,
+                                    card.name,
+                                    card.apiName
+                                ), card.url
+                            )
                         }
                     }
                 },
@@ -1286,10 +1295,17 @@ object BookDownloader2 {
                     val uri = act?.createQuickStream(saved)
                     if (uri == null) false else {
                         withContext(Dispatchers.Main) {
-                            BookDownloader2Helper.openQuickStream(act, uri, refreshChapterList = true)
+                            BookDownloader2Helper.openQuickStream(
+                                act,
+                                uri,
+                                refreshChapterList = true
+                            )
                         }
                         card.id?.let {
-                            ImmutableSearchResponse.setTimeOfPageOpened(it, System.currentTimeMillis())
+                            ImmutableSearchResponse.setTimeOfPageOpened(
+                                it,
+                                System.currentTimeMillis()
+                            )
                             openChanged.invoke(it)
                         }
                         true
@@ -1303,7 +1319,10 @@ object BookDownloader2 {
                         val response = ImmutableSearchResponse.from(data.value)
                         ImmutableSearchResponse.addToHistory(response)
                         response.id?.let {
-                            ImmutableSearchResponse.setTimeOfPageOpened(it, System.currentTimeMillis())
+                            ImmutableSearchResponse.setTimeOfPageOpened(
+                                it,
+                                System.currentTimeMillis()
+                            )
                             openChanged.invoke(it)
                         }
 
@@ -1644,7 +1663,7 @@ object BookDownloader2 {
         }
     }
 
-    @Deprecated("Outdated", level= DeprecationLevel.ERROR)
+    @Deprecated("Outdated", level = DeprecationLevel.ERROR)
     fun addPendingAction(id: Int, action: DownloadActionType) {
         addPendingActionAsync(id, action)
     }

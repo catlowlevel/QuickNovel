@@ -55,10 +55,10 @@ class FileAiSummaryCache(private val directory: File) : AiSummaryCache {
                         }
                     DataStore.mapper.readValue<AiCachedSummary>(bytes).takeIf {
                         it.version == 1 &&
-                            it.sourceKey == key &&
-                            it.language == language &&
-                            it.output.text.isNotBlank() &&
-                            it.model.isNotBlank()
+                                it.sourceKey == key &&
+                                it.language == language &&
+                                it.output.text.isNotBlank() &&
+                                it.model.isNotBlank()
                     }
                 } catch (_: IOException) {
                     null

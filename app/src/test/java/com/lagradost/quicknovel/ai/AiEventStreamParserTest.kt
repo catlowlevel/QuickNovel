@@ -5,10 +5,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiEventStreamParserTest {
-    private fun parse(provider: AiProvider, stream: String, progress: (Long) -> Unit = {}): AiSummaryOutput =
+    private fun parse(
+        provider: AiProvider,
+        stream: String,
+        progress: (Long) -> Unit = {}
+    ): AiSummaryOutput =
         AiEventStreamParser(provider, progress).read(Buffer().writeUtf8(stream))
 
-    private fun failure(provider: AiProvider, stream: String, expected: AiFailure = AiFailure.INVALID_RESPONSE) {
+    private fun failure(
+        provider: AiProvider,
+        stream: String,
+        expected: AiFailure = AiFailure.INVALID_RESPONSE
+    ) {
         try {
             parse(provider, stream)
             fail("An unsuccessful stream must not yield summary output")
@@ -30,7 +38,10 @@ class AiEventStreamParserTest {
             assertTrue(progress.isNotEmpty())
             assertTrue(progress.zipWithNext().all { (a, b) -> b > a })
             assertTrue(progress.first() in 1..10) // No input-token count or prompt-estimate overhead.
-            assertEquals(90L, progress.last()) // Cumulative usage, including thinking, excludes prompt tokens.
+            assertEquals(
+                90L,
+                progress.last()
+            ) // Cumulative usage, including thinking, excludes prompt tokens.
         }
     }
 
@@ -50,23 +61,30 @@ class AiEventStreamParserTest {
             "\uFEFF: heartbeat\nid: ignored\nevent: message\ndata: {\"choices\":[\ndata: {\"index\":0,\"delta\":{\"content\":\"你好😀\"}}]}\n\n"
         val finish =
             AiStreamFixtures.event("""{"choices":[{"finish_reason":"stop","delta":{}}]}""") +
-                AiStreamFixtures.event("[DONE]")
+                    AiStreamFixtures.event("[DONE]")
         for (ending in listOf("\n", "\r\n", "\r")) {
-            assertEquals("你好😀", parse(AiProvider.OPENAI, (first + finish).replace("\n", ending)).text)
+            assertEquals(
+                "你好😀",
+                parse(AiProvider.OPENAI, (first + finish).replace("\n", ending)).text
+            )
         }
     }
 
     @Test
     fun prematureEofAndMissingTerminalMarkersNeverReturnPartialOutput() {
         failure(AiProvider.OPENAI, AiStreamFixtures.openText("A partial summary"))
-        failure(AiProvider.OPENAI, AiStreamFixtures.complete(AiProvider.OPENAI).substringBefore("data: [DONE]"))
+        failure(
+            AiProvider.OPENAI,
+            AiStreamFixtures.complete(AiProvider.OPENAI).substringBefore("data: [DONE]")
+        )
         failure(
             AiProvider.GEMINI,
             AiStreamFixtures.event("""{"candidates":[{"content":{"parts":[{"text":"partial"}]}}]}"""),
         )
         failure(
             AiProvider.CLAUDE,
-            AiStreamFixtures.complete(AiProvider.CLAUDE).substringBefore("data: {\"type\":\"message_stop\"}"),
+            AiStreamFixtures.complete(AiProvider.CLAUDE)
+                .substringBefore("data: {\"type\":\"message_stop\"}"),
         )
         failure(AiProvider.OPENAI, AiStreamFixtures.event("[DONE]"))
         failure(AiProvider.CLAUDE, AiStreamFixtures.event("""{"type":"message_stop"}"""))
@@ -103,19 +121,19 @@ class AiEventStreamParserTest {
         failure(
             AiProvider.OPENAI,
             AiStreamFixtures.openText("partial") +
-                AiStreamFixtures.event("""{"choices":[{"delta":{"refusal":"Blocked"}}]}"""),
+                    AiStreamFixtures.event("""{"choices":[{"delta":{"refusal":"Blocked"}}]}"""),
             AiFailure.RESPONSE_BLOCKED,
         )
         failure(
             AiProvider.OPENAI,
             AiStreamFixtures.openText("partial") +
-                AiStreamFixtures.event("""{"choices":[{"delta":{},"finish_reason":"content_filter"}]}"""),
+                    AiStreamFixtures.event("""{"choices":[{"delta":{},"finish_reason":"content_filter"}]}"""),
             AiFailure.RESPONSE_BLOCKED,
         )
         failure(
             AiProvider.GEMINI,
             AiStreamFixtures.event("""{"candidates":[{"content":{"parts":[{"text":"partial"}]}}]}""") +
-                AiStreamFixtures.event("""{"promptFeedback":{"blockReason":"SAFETY"}}"""),
+                    AiStreamFixtures.event("""{"promptFeedback":{"blockReason":"SAFETY"}}"""),
             AiFailure.RESPONSE_BLOCKED,
         )
         failure(
@@ -131,8 +149,14 @@ class AiEventStreamParserTest {
         failure(AiProvider.OPENAI, "data: " + "x".repeat(256_001))
         val largeDelta = AiStreamFixtures.openText("x".repeat(200_000))
         failure(AiProvider.OPENAI, largeDelta.repeat(11))
-        failure(AiProvider.OPENAI, AiStreamFixtures.complete(AiProvider.OPENAI).replace("\"stop\"", "\"tool_calls\""))
-        failure(AiProvider.CLAUDE, AiStreamFixtures.complete(AiProvider.CLAUDE).replace("\"end_turn\"", "\"tool_use\""))
+        failure(
+            AiProvider.OPENAI,
+            AiStreamFixtures.complete(AiProvider.OPENAI).replace("\"stop\"", "\"tool_calls\"")
+        )
+        failure(
+            AiProvider.CLAUDE,
+            AiStreamFixtures.complete(AiProvider.CLAUDE).replace("\"end_turn\"", "\"tool_use\"")
+        )
         failure(
             AiProvider.CLAUDE,
             AiStreamFixtures.event(
@@ -146,7 +170,7 @@ class AiEventStreamParserTest {
         failure(
             AiProvider.OPENAI,
             AiStreamFixtures.event("""{"choices":[{"delta":{},"finish_reason":"stop"}]}""") +
-                AiStreamFixtures.event("[DONE]"),
+                    AiStreamFixtures.event("[DONE]"),
             AiFailure.EMPTY_RESPONSE,
         )
         failure(
@@ -159,7 +183,7 @@ class AiEventStreamParserTest {
         failure(
             AiProvider.CLAUDE,
             AiStreamFixtures.event("""{"type":"message_delta","delta":{"stop_reason":"end_turn"}}""") +
-                AiStreamFixtures.event("""{"type":"message_stop"}"""),
+                    AiStreamFixtures.event("""{"type":"message_stop"}"""),
             AiFailure.EMPTY_RESPONSE,
         )
     }
@@ -176,7 +200,7 @@ class AiEventStreamParserTest {
         )
         val ping =
             AiStreamFixtures.event("""{"type":"ping"}""", "ping") +
-                AiStreamFixtures.event("""{"type":"future_event","text":"Not a text delta"}""")
+                    AiStreamFixtures.event("""{"type":"future_event","text":"Not a text delta"}""")
         assertEquals(
             AiStreamFixtures.summary,
             parse(AiProvider.CLAUDE, ping + AiStreamFixtures.complete(AiProvider.CLAUDE)).text,

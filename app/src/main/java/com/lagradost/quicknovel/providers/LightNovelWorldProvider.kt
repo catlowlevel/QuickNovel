@@ -115,16 +115,17 @@ object LightNovelWorldProvider : MainAPI() {
         val url = "$mainUrl/genre-$tag/?page=$page&order=$orderBy&status$mainCategory"
         val document = app.get(url).document
 
-        val novels = document.select("div.recommendations-grid > div.recommendation-card").mapNotNull { card ->
-            val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
-            val title = card.selectFirst("h3")?.text() ?: return@mapNotNull null
+        val novels = document.select("div.recommendations-grid > div.recommendation-card")
+            .mapNotNull { card ->
+                val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
+                val title = card.selectFirst("h3")?.text() ?: return@mapNotNull null
 
-            newSearchResponse(name = title, url = href) {
-                posterUrl = fixUrlNull(
-                    card.selectFirst("img")?.attr("src")
-                )
+                newSearchResponse(name = title, url = href) {
+                    posterUrl = fixUrlNull(
+                        card.selectFirst("img")?.attr("src")
+                    )
+                }
             }
-        }
 
         return HeadMainPageResponse(url, novels)
     }
@@ -166,6 +167,7 @@ object LightNovelWorldProvider : MainAPI() {
             reviewData = document.selectFirst("meta[name=novel-id]")?.attr("content")
         }
     }
+
     suspend fun getRelated(): List<SearchResponse> {
         val url = "$mainUrl/api/recommendations/"
         val document = app.get(url).parsed<RelatedResponse>()
@@ -184,7 +186,8 @@ object LightNovelWorldProvider : MainAPI() {
     override suspend fun loadReviews(url: String, page: Int, data: String?): List<UserReview> {
         val id = data ?: return emptyList()
 
-        val realUrl = "$mainUrl/api/comments/?comment_type=novel&commentable_id=${id}&sort=newest&page=$page&parent_only=true"
+        val realUrl =
+            "$mainUrl/api/comments/?comment_type=novel&commentable_id=${id}&sort=newest&page=$page&parent_only=true"
         val res = app.get(realUrl).parsedSafe<PostsResponse>()
         val dataList = res?.comments ?: return emptyList()
 
@@ -222,7 +225,8 @@ object LightNovelWorldProvider : MainAPI() {
 
         val pagination = document.selectFirst("select#pageSelect")
         if (pagination != null) {
-            val lastPageNumber = pagination.select("option").lastOrNull()?.text()?.toIntOrNull() ?: 1
+            val lastPageNumber =
+                pagination.select("option").lastOrNull()?.text()?.toIntOrNull() ?: 1
 
             // Intentamos obtener el número total del último capítulo para generar URLs numéricas
             val lastPageUrl = "$cleanUrl/chapters/?page=$lastPageNumber"
@@ -243,27 +247,33 @@ object LightNovelWorldProvider : MainAPI() {
         return document.select("div.chapters-grid > div.chapter-card").mapNotNull { li ->
             val name = li.selectFirst("h3")?.text() ?: return@mapNotNull null
             val onClick = li.attr("onClick")
-            val chapterUrl = fixUrlNull(onClick.substringAfter("location.href='", "").substringBefore("'", "")) ?: ""
+            val chapterUrl =
+                fixUrlNull(onClick.substringAfter("location.href='", "").substringBefore("'", ""))
+                    ?: ""
 
             newChapterData(name, chapterUrl) {
                 dateOfRelease = li.selectFirst("p.chapter-time")?.text()
             }
         }
     }
+
     data class RelatedResponse(
         @JsonProperty("novels")
-        val novels:List<Novel>
+        val novels: List<Novel>
     )
+
     data class Novel(
         @JsonProperty("title")
-        val title:String,
+        val title: String,
         @JsonProperty("slug")
-        val slug:String,
+        val slug: String,
         @JsonProperty("cover_path")
-        val coverPath:String
+        val coverPath: String
     )
+
     data class PostsResponse(
-        @JsonProperty("comments") val comments: List<Comment>? = null,        @JsonProperty("pagination") val pagination: Pagination? = null
+        @JsonProperty("comments") val comments: List<Comment>? = null,
+        @JsonProperty("pagination") val pagination: Pagination? = null
     )
 
     data class Pagination(

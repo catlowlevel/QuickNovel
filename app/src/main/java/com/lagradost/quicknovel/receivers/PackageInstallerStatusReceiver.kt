@@ -16,14 +16,16 @@ class PackageInstallerStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                intent.getSafeParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { userAction->
+                intent.getSafeParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { userAction ->
                     userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(userAction)
                 }
             }
+
             PackageInstaller.STATUS_SUCCESS -> {
                 // do something on success
             }
+
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 println("PackageInstallerStatusReceiver: status=$status, message=$message")

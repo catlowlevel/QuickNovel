@@ -34,6 +34,7 @@ class TTSAutoCenteringLayoutTest {
             ReadActivityViewModel(),
             TextConfig(0, Color.WHITE, 22, "", Typeface.DEFAULT, Color.BLACK, false, false, 8f),
         )
+
         fun viewport(): TTSCenteringViewport {
             val location = IntArray(2)
             reader.getLocationInWindow(location)
@@ -42,6 +43,7 @@ class TTSAutoCenteringLayoutTest {
                 location[1] + reader.height / 2,
             )
         }
+
         var playbackStatus = TTSHelper.TTSStatus.IsRunning
         val centering = TTSAutoCentering(reader, layout, adapter, { rows }, ::viewport, {
             playbackStatus != TTSHelper.TTSStatus.IsStopped
@@ -57,14 +59,20 @@ class TTSAutoCenteringLayoutTest {
         }
 
         fun speech(sequence: Long, row: Int): TTSSentenceStart = rows[row].let {
-            TTSSentenceStart(sequence, TTSHelper.TTSLine(it.text.toString(), it.start, it.end, it.index))
+            TTSSentenceStart(
+                sequence,
+                TTSHelper.TTSLine(it.text.toString(), it.start, it.end, it.index)
+            )
         }
 
         fun isCentered(speech: TTSSentenceStart): Boolean {
             if (reader.scrollState != RecyclerView.SCROLL_STATE_IDLE || reader.isLayoutRequested) return false
             val position = rows.indexOfFirst { it.start == speech.line.startChar }
             val holder = reader.findViewHolderForAdapterPosition(position) ?: return false
-            val target = ttsCenteringTarget(adapter.getLines(ScrollVisibilityItem(position, holder)), speech.line)
+            val target = ttsCenteringTarget(
+                adapter.getLines(ScrollVisibilityItem(position, holder)),
+                speech.line
+            )
                 ?: return false
             return kotlin.math.abs(target.scrollBy(viewport())) <= 2
         }
@@ -112,7 +120,12 @@ class TTSAutoCenteringLayoutTest {
                 }
                 await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 0 }
                 SystemClock.sleep(350)
-                scenario.onActivity { assertEquals(0, fixture.layout.findFirstVisibleItemPosition()) }
+                scenario.onActivity {
+                    assertEquals(
+                        0,
+                        fixture.layout.findFirstVisibleItemPosition()
+                    )
+                }
             } finally {
                 scenario.onActivity { dialog.dismiss() }
             }
@@ -214,14 +227,20 @@ class TTSAutoCenteringLayoutTest {
             }
             await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 10 && !fixture.reader.isLayoutRequested }
             scenario.onActivity {
-                val target = ttsRestorationTarget(true, fixture.playbackStatus, speech, speech.line)!!
+                val target =
+                    ttsRestorationTarget(true, fixture.playbackStatus, speech, speech.line)!!
                 fixture.centering.onReaderVisible()
                 assertTrue(fixture.centering.onPositionRestored(target))
                 // LiveData can deliver the paused status after the lifecycle callback.
                 fixture.centering.onPlaybackPaused()
             }
             await(scenario) { fixture.isCentered(speech) }
-            scenario.onActivity { assertEquals(TTSHelper.TTSStatus.IsPaused, fixture.playbackStatus) }
+            scenario.onActivity {
+                assertEquals(
+                    TTSHelper.TTSStatus.IsPaused,
+                    fixture.playbackStatus
+                )
+            }
         }
     }
 
@@ -241,11 +260,17 @@ class TTSAutoCenteringLayoutTest {
             }
             await(scenario) { fixture.layout.findFirstVisibleItemPosition() == 11 && !fixture.reader.isLayoutRequested }
             scenario.onActivity {
-                val target = ttsRestorationTarget(true, fixture.playbackStatus, speech, selection.line)!!
+                val target =
+                    ttsRestorationTarget(true, fixture.playbackStatus, speech, selection.line)!!
                 assertTrue(fixture.centering.onPositionRestored(target))
             }
             await(scenario) { fixture.isCentered(selection) }
-            scenario.onActivity { assertEquals(TTSHelper.TTSStatus.IsPaused, fixture.playbackStatus) }
+            scenario.onActivity {
+                assertEquals(
+                    TTSHelper.TTSStatus.IsPaused,
+                    fixture.playbackStatus
+                )
+            }
         }
     }
 }

@@ -30,27 +30,46 @@ import java.util.concurrent.ConcurrentHashMap
 
 @RunWith(AndroidJUnit4::class)
 class TTSOverrideImportEditorTest {
-    private fun json(rules: List<TTSWordOverride>) = DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
-    private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+    private fun json(rules: List<TTSWordOverride>) =
+        DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
+
+    private fun text(id: Int) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private class Fixture {
-        val source = listOf(TTSWordOverride(find = "cat", replacement = "bird"),
-            TTSWordOverride(find = "fox", replacement = "owl", enabled = false))
+        val source = listOf(
+            TTSWordOverride(find = "cat", replacement = "bird"),
+            TTSWordOverride(find = "fox", replacement = "owl", enabled = false)
+        )
         val local = listOf(TTSWordOverride(find = "cat", replacement = "dog"))
         val global = listOf(TTSWordOverride(find = "bird", replacement = "eagle"))
-        private fun json(rules: List<TTSWordOverride>) = DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
-        val values = ConcurrentHashMap(mapOf(
-            "$TTS_OVERRIDE_BOOKS/source" to DataStore.mapper.writeValueAsString(TTSOverrideBookInfo("source", "Source book")),
-            ttsLocalOverrideKey("source") to json(source),
-            ttsLocalOverrideKey("current") to json(local),
-            EPUB_TTS_WORD_OVERRIDES to json(global),
-        ))
-        val store = TTSOverrideImportStore("current", { values.toMap() }, { key, value -> values[key] = value })
+        private fun json(rules: List<TTSWordOverride>) =
+            DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
+
+        val values = ConcurrentHashMap(
+            mapOf(
+                "$TTS_OVERRIDE_BOOKS/source" to DataStore.mapper.writeValueAsString(
+                    TTSOverrideBookInfo("source", "Source book")
+                ),
+                ttsLocalOverrideKey("source") to json(source),
+                ttsLocalOverrideKey("current") to json(local),
+                EPUB_TTS_WORD_OVERRIDES to json(global),
+            )
+        )
+        val store = TTSOverrideImportStore(
+            "current",
+            { values.toMap() },
+            { key, value -> values[key] = value })
+
         fun show(activity: AiSettingsActivity) {
-            TTSOverrideEditor(activity, store.current(), { fail("Import must not use the whole-collection save") },
+            TTSOverrideEditor(
+                activity,
+                store.current(),
+                { fail("Import must not use the whole-collection save") },
                 previewContext = TTSOverridePreviewContext("cat.", "cat. fox."),
                 createPreviewOutput = { throw AssertionError("Text preview must not initialize audio") },
-                pauseNarration = {}, importStore = store,
+                pauseNarration = {},
+                importStore = store,
             ).show()
         }
     }
@@ -63,7 +82,14 @@ class TTSOverrideImportEditorTest {
             override fun perform(controller: UiController, root: View) {
                 fun contains(view: View): Boolean =
                     view.isShown && ((view is TextView && view.text.toString() == text) ||
-                        (view is ViewGroup && (0 until view.childCount).any { contains(view.getChildAt(it)) }))
+                            (view is ViewGroup && (0 until view.childCount).any {
+                                contains(
+                                    view.getChildAt(
+                                        it
+                                    )
+                                )
+                            }))
+
                 val deadline = SystemClock.uptimeMillis() + 5000
                 do {
                     if (contains(root)) return
@@ -98,8 +124,18 @@ class TTSOverrideImportEditorTest {
             onView(withId(android.R.id.button2)).perform(click())
             onView(withText(R.string.tts_import_use_imported)).check(matches(isChecked()))
             onView(withId(android.R.id.button2)).perform(click()) // Selection remains checked.
-            onView(withId(R.id.summary)).check(matches(withText(InstrumentationRegistry.getInstrumentation()
-                .targetContext.resources.getQuantityString(R.plurals.tts_import_selected_count, 2, 2))))
+            onView(withId(R.id.summary)).check(
+                matches(
+                    withText(
+                        InstrumentationRegistry.getInstrumentation()
+                            .targetContext.resources.getQuantityString(
+                                R.plurals.tts_import_selected_count,
+                                2,
+                                2
+                            )
+                    )
+                )
+            )
             onView(withId(android.R.id.button1)).perform(click())
             onView(withText(R.string.tts_import_use_imported)).check(matches(isChecked()))
             onView(withId(android.R.id.button1)).perform(click())
@@ -109,7 +145,8 @@ class TTSOverrideImportEditorTest {
                 assertEquals(listOf("bird", "owl"), saved.local.map { it.replacement })
                 assertFalse(saved.local.last().enabled)
                 assertEquals(fixture.global, saved.global)
-                assertEquals(before.filterKeys { it != ttsLocalOverrideKey("current") },
+                assertEquals(
+                    before.filterKeys { it != ttsLocalOverrideKey("current") },
                     fixture.values.filterKeys { it != ttsLocalOverrideKey("current") })
             }
             onView(withId(android.R.id.button1)).perform(click())
@@ -142,10 +179,21 @@ class TTSOverrideImportEditorTest {
             onView(withId(android.R.id.button1)).perform(click())
             awaitText(text(R.string.tts_import_keep_current))
             onView(withText(R.string.tts_import_keep_current)).check(matches(isChecked()))
-            scenario.onActivity { assertEquals(external, fixture.values[ttsLocalOverrideKey("current")]) }
+            scenario.onActivity {
+                assertEquals(
+                    external,
+                    fixture.values[ttsLocalOverrideKey("current")]
+                )
+            }
             repeat(3) { onView(withId(android.R.id.button2)).perform(click()) }
-            onView(withId(R.id.replacement)).check(matches(withText(InstrumentationRegistry.getInstrumentation()
-                .targetContext.getString(R.string.tts_override_read_as, "external"))))
+            onView(withId(R.id.replacement)).check(
+                matches(
+                    withText(
+                        InstrumentationRegistry.getInstrumentation()
+                            .targetContext.getString(R.string.tts_override_read_as, "external")
+                    )
+                )
+            )
             onView(withId(android.R.id.button1)).perform(click())
         }
     }

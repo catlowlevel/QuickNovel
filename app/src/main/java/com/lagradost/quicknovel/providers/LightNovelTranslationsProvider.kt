@@ -15,7 +15,7 @@ import com.lagradost.quicknovel.newSearchResponse
 import com.lagradost.quicknovel.newStreamResponse
 import com.lagradost.quicknovel.setStatus
 
-object LightNovelTranslationsProvider: MainAPI() {
+object LightNovelTranslationsProvider : MainAPI() {
     override val name = "Light Novel Translations"
     override val mainUrl = "https://lightnovelstranslations.com"
     override val iconId = R.drawable.icon_lightnoveltranslations
@@ -40,8 +40,7 @@ object LightNovelTranslationsProvider: MainAPI() {
         mainCategory: String?,
         orderBy: String?,
         tag: String?
-    ): HeadMainPageResponse
-    {
+    ): HeadMainPageResponse {
         val range = if (page == 1) {
             1..3
         } else {
@@ -50,10 +49,10 @@ object LightNovelTranslationsProvider: MainAPI() {
         }
         val novels = mutableListOf<SearchResponse>()
         var url = ""
-        for(i in range){
+        for (i in range) {
             url = "$mainUrl/read/page/$i?sortby=$mainCategory&status=$tag"
             val document = app.get(url).document
-             novels.addAll( document.select("div.read_list-story-item").mapNotNull { el ->
+            novels.addAll(document.select("div.read_list-story-item").mapNotNull { el ->
                 val link = el.selectFirst(".item_thumb a") ?: return@mapNotNull null
                 val img = el.selectFirst(".item_thumb img")?.attr("src")
                 val title = link.attr("title")
@@ -68,11 +67,11 @@ object LightNovelTranslationsProvider: MainAPI() {
         return HeadMainPageResponse(url, novels)
     }
 
-    override suspend fun load(url: String): LoadResponse
-    {
+    override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
 
-        val title = document.selectFirst("div.novel_title h3")?.text()?.trim() ?: throw Exception("Title not found")
+        val title = document.selectFirst("div.novel_title h3")?.text()?.trim()
+            ?: throw Exception("Title not found")
 
         val chapters = mutableListOf<ChapterData>()
         document.select("li.chapter-item.unlock").forEach { li ->
@@ -89,7 +88,9 @@ object LightNovelTranslationsProvider: MainAPI() {
         }
 
         return newStreamResponse(title, fixUrl(url), chapters) {
-            this.author = document.selectFirst("div.novel_detail_info li:contains(Author)") ?.text()?.trim().orEmpty()
+            this.author =
+                document.selectFirst("div.novel_detail_info li:contains(Author)")?.text()?.trim()
+                    .orEmpty()
             this.posterUrl = fixUrlNull(document.selectFirst("div.novel-image img")?.attr("src"))
             this.synopsis = synopsis
             setStatus(document.selectFirst("div.novel_status")?.text()?.trim())

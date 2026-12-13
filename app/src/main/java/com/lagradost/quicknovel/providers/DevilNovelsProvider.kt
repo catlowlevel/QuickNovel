@@ -31,14 +31,15 @@ object DevilNovelsProvider : MainAPI() {
         val url = "$mainUrl/listado-de-novelas/"
         val document = app.get(url).document
 
-        val items = document.select("div.pvc-featured-pages-grid > div.pvc-featured-page-item").mapNotNull { card ->
-            val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
-            val title = card.selectFirst("p")?.text() ?: return@mapNotNull null
+        val items = document.select("div.pvc-featured-pages-grid > div.pvc-featured-page-item")
+            .mapNotNull { card ->
+                val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
+                val title = card.selectFirst("p")?.text() ?: return@mapNotNull null
 
-            newSearchResponse(title, href) {
-                posterUrl = card.selectFirst("img")?.attr("src")
+                newSearchResponse(title, href) {
+                    posterUrl = card.selectFirst("img")?.attr("src")
+                }
             }
-        }
 
         return HeadMainPageResponse(url, items)
     }
@@ -74,16 +75,20 @@ object DevilNovelsProvider : MainAPI() {
             }
         }
     }
+
     override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
 
-        val scriptContent = document.select("script").find { it.data().contains("var CAT_ID") }?.data()
-            ?: ""
+        val scriptContent =
+            document.select("script").find { it.data().contains("var CAT_ID") }?.data()
+                ?: ""
         val catIdRegex = Regex("""var\s+CAT_ID\s*=\s*(\d+);""")
         val totalChaptersRegex = Regex("""var\s+TOTAL_CH\s*=\s*(\d+);""")
 
-        val novelId = catIdRegex.find(scriptContent)?.groupValues?.get(1)?.toIntOrNull() ?: throw ErrorLoadingException("No id found")
-        val totalChapters = totalChaptersRegex.find(scriptContent)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val novelId = catIdRegex.find(scriptContent)?.groupValues?.get(1)?.toIntOrNull()
+            ?: throw ErrorLoadingException("No id found")
+        val totalChapters =
+            totalChaptersRegex.find(scriptContent)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val chapters = if (totalChapters > 100) {
             (0 until totalChapters).map { index ->
                 newChapterData("Chapter ${index + 1}", "$url--------$novelId--------$index")
@@ -95,7 +100,11 @@ object DevilNovelsProvider : MainAPI() {
             }
         }
 
-        return newStreamResponse(document.selectFirst("div.nv-meta > h1")?.text() ?: "", url, chapters) {
+        return newStreamResponse(
+            document.selectFirst("div.nv-meta > h1")?.text() ?: "",
+            url,
+            chapters
+        ) {
             this.posterUrl = document.selectFirst("div.nv-cover > img")?.attr("src")
             this.synopsis = document.selectFirst("#nvt-sinopsis > div")?.html()
             this.author = document.selectFirst("#nvt-sinopsis > div > p:nth-child(3)")?.ownText()
@@ -133,10 +142,12 @@ object DevilNovelsProvider : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val url = "$mainUrl/wp-admin/admin-ajax.php"
-        val document = app.post(url = url, data = mapOf(
-            "action" to "pvc_live_search",
-            "s" to "a will etern"
-        )).parsed<DevilNovelSearchResponse>()
+        val document = app.post(
+            url = url, data = mapOf(
+                "action" to "pvc_live_search",
+                "s" to "a will etern"
+            )
+        ).parsed<DevilNovelSearchResponse>()
 
         return document.data.map { card ->
             newSearchResponse(card.title, card.link) {
@@ -171,10 +182,12 @@ object DevilNovelsProvider : MainAPI() {
         @JsonProperty("title")
         val title: String,
     )
+
     data class DevilNovelSearchResponse(
         @JsonProperty("data")
         val data: List<SearchedNovel>
     )
+
     data class SearchedNovel(
         @JsonProperty("title")
         val title: String,

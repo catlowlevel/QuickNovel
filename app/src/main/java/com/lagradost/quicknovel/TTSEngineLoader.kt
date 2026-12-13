@@ -11,7 +11,8 @@ internal class TTSEngineLoader<T : Any>(
     private val dispose: (T) -> Unit,
 ) {
     private val mutex = Mutex()
-    @Volatile private var current: T? = null
+    @Volatile
+    private var current: T? = null
     private var released = false
     private var pending: CompletableDeferred<Boolean>? = null
 

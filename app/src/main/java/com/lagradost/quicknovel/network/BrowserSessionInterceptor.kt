@@ -12,7 +12,11 @@ internal interface BrowserCookieStore {
     fun userAgent(url: String): String?
 }
 
-private data class BrowserRequestOrigin(val url: HttpUrl, val cookies: String?, val userAgent: String?)
+private data class BrowserRequestOrigin(
+    val url: HttpUrl,
+    val cookies: String?,
+    val userAgent: String?
+)
 
 /** Application interceptors run before redirects; network-only request tags are discarded by OkHttp. */
 internal class BrowserRequestOriginInterceptor : Interceptor {
@@ -20,8 +24,14 @@ internal class BrowserRequestOriginInterceptor : Interceptor {
         val request = chain.request()
         val origin =
             request.tag(BrowserRequestOrigin::class.java)
-                ?: BrowserRequestOrigin(request.url, request.header("Cookie"), request.header("User-Agent"))
-        return chain.proceed(request.newBuilder().tag(BrowserRequestOrigin::class.java, origin).build())
+                ?: BrowserRequestOrigin(
+                    request.url,
+                    request.header("Cookie"),
+                    request.header("User-Agent")
+                )
+        return chain.proceed(
+            request.newBuilder().tag(BrowserRequestOrigin::class.java, origin).build()
+        )
     }
 }
 
@@ -31,13 +41,17 @@ internal class BrowserSessionInterceptor(private val store: BrowserCookieStore) 
         val request = chain.request()
         val original =
             request.tag(BrowserRequestOrigin::class.java)
-                ?: BrowserRequestOrigin(request.url, request.header("Cookie"), request.header("User-Agent"))
+                ?: BrowserRequestOrigin(
+                    request.url,
+                    request.header("Cookie"),
+                    request.header("User-Agent")
+                )
         val url = request.url.toString()
         val shared = cookiePairs(store.cookies(url))
         val sameOrigin =
             request.url.scheme == original.url.scheme &&
-                request.url.host == original.url.host &&
-                request.url.port == original.url.port
+                    request.url.host == original.url.host &&
+                    request.url.port == original.url.port
         val cookies = (if (sameOrigin) cookiePairs(original.cookies) else emptyMap()) + shared
         val builder = request.newBuilder().removeHeader("Cookie").removeHeader("User-Agent")
         if (cookies.isNotEmpty())
@@ -45,7 +59,8 @@ internal class BrowserSessionInterceptor(private val store: BrowserCookieStore) 
         val providerAgent =
             if (sameOrigin) request.header("User-Agent") ?: original.userAgent
             else original.userAgent ?: request.header("User-Agent")
-        val agent = if (shared.containsKey("cf_clearance")) store.userAgent(url) ?: providerAgent else providerAgent
+        val agent = if (shared.containsKey("cf_clearance")) store.userAgent(url)
+            ?: providerAgent else providerAgent
         if (agent != null) builder.header("User-Agent", agent)
         val response = chain.proceed(builder.build())
         response.headers.values("Set-Cookie").forEach { store.saveCookie(url, it) }

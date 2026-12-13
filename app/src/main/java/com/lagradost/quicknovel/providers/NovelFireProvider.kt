@@ -32,6 +32,7 @@ open class NovelFireAPI : MainAPI() {
     override val usesCloudFlareKiller = true
     override val hasMainPage = true
     override val hasReviews = true
+
     //novel phoenix uses novel instead of book
     open val sectionUrl = "book"
     override val mainCategories = listOf(
@@ -286,7 +287,12 @@ open class NovelFireAPI : MainAPI() {
     }
 
     override suspend fun loadHtml(url: String): String? {
-        val document = app.get(url.replace("https://novelfire.net/book/","https://novelphoenix.com/novel/")).document
+        val document = app.get(
+            url.replace(
+                "https://novelfire.net/book/",
+                "https://novelphoenix.com/novel/"
+            )
+        ).document
         var title = document.selectFirst("span.chapter-title")?.text() ?: ""
         val contentElement = document.selectFirst("div#content")?.apply {
             selectFirst("p")?.let { p ->
@@ -308,7 +314,9 @@ open class NovelFireAPI : MainAPI() {
         return document.select("ul.novel-list.horizontal.col2.chapters li.novel-item")
             .mapNotNull { element ->
                 val a = element.selectFirst("a") ?: return@mapNotNull null
-                val title = a.attr("title").takeIf { it.isNotBlank() }?.trim() ?: a.selectFirst("h4")?.text() ?: ""
+                val title =
+                    a.attr("title").takeIf { it.isNotBlank() }?.trim() ?: a.selectFirst("h4")
+                        ?.text() ?: ""
                 val novelUrl = a.attr("href")
                 val coverUrl = fixUrlNull(a.selectFirst("img")?.attr("src"))
                 newSearchResponse(title, novelUrl) {

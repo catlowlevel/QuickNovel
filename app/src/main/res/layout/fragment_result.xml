@@ -420,6 +420,7 @@
                             </LinearLayout>
 
                         </androidx.cardview.widget.CardView>
+
                         <com.google.android.material.tabs.TabLayout
                             android:id="@+id/result_tabs"
                             style="@style/Theme.Widget.Tabs"
@@ -441,7 +442,6 @@
                             app:tabSelectedTextColor="?attr/primaryBlackBackground"
                             app:tabTextAppearance="@style/TabNoCaps"
                             app:tabTextColor="?attr/textColor" />
-
 
 
                         <LinearLayout
@@ -471,6 +471,7 @@
                                         android:text="@string/no_data"
                                         android:textColor="?attr/textColor"
                                         android:textSize="17sp" />
+
                                     <TextView
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
@@ -541,7 +542,7 @@
                                 android:layout_margin="5dp"
                                 android:layout_width="match_parent"
                                 android:layout_height="1dp"
-                                android:background="?attr/textColor"/>
+                                android:background="?attr/textColor" />
 
                             <TextView
                                 android:visibility="gone"
@@ -552,6 +553,7 @@
                                 android:layout_height="match_parent">
 
                             </TextView>
+
                             <TextView
                                 android:id="@+id/result_synopsis_text"
                                 android:layout_width="wrap_content"

@@ -17,7 +17,11 @@ import com.lagradost.quicknovel.DataStore.getKey
 import java.util.Locale
 
 /** A short-lived engine independent of the book's speech queue, progress and bookmarks. */
-internal class AndroidTTSPreviewOutput(context: Context, private val speed: Float, private val pitch: Float) :
+internal class AndroidTTSPreviewOutput(
+    context: Context,
+    private val speed: Float,
+    private val pitch: Float
+) :
     TTSPreviewOutput {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -67,13 +71,15 @@ internal class AndroidTTSPreviewOutput(context: Context, private val speed: Floa
                     val voiceName = context.getKey<String>(EPUB_VOICE)
                     val language =
                         engine.setLanguage(
-                            engine.availableLanguages?.firstOrNull { it.displayName == localeName } ?: Locale.US
+                            engine.availableLanguages?.firstOrNull { it.displayName == localeName }
+                                ?: Locale.US
                         )
                     if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
                         ready(false)
                         return@post
                     }
-                    engine.voice = engine.voices?.firstOrNull { it.name == voiceName } ?: engine.defaultVoice
+                    engine.voice =
+                        engine.voices?.firstOrNull { it.name == voiceName } ?: engine.defaultVoice
                     engine.setSpeechRate(speed)
                     engine.setPitch(pitch)
                     engine.setAudioAttributes(
@@ -89,9 +95,11 @@ internal class AndroidTTSPreviewOutput(context: Context, private val speed: Floa
                             override fun onDone(utteranceId: String?) = completed(utteranceId, true)
 
                             @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) = completed(utteranceId, false)
+                            override fun onError(utteranceId: String?) =
+                                completed(utteranceId, false)
 
-                            override fun onError(utteranceId: String?, errorCode: Int) = completed(utteranceId, false)
+                            override fun onError(utteranceId: String?, errorCode: Int) =
+                                completed(utteranceId, false)
                         }
                     )
                     @Suppress("DEPRECATION")
@@ -123,7 +131,9 @@ internal class AndroidTTSPreviewOutput(context: Context, private val speed: Floa
         if (closed) return
         completion = finished
         val id = (++utterance).toString()
-        if (tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) finish(false)
+        if (tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) finish(
+            false
+        )
     }
 
     private fun completed(id: String?, success: Boolean) {

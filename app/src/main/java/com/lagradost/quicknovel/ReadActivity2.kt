@@ -281,6 +281,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     TTSKeyboardShortcuts.Action.PreviousSentence -> viewModel.backwardsTTS()
                 }
             }
+
             KeyEvent.ACTION_UP -> ttsKeyboardShortcuts.keyUp(event.keyCode)
             else -> false
         }
@@ -316,7 +317,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     return true
                 } else if (viewModel.scrollWithVolume) {
                     viewModel.onReaderNavigation()
-                    binding.realText.smoothScrollBy(0, (getBottomY() - getTopY()).coerceAtLeast(0) / 2)
+                    binding.realText.smoothScrollBy(
+                        0,
+                        (getBottomY() - getTopY()).coerceAtLeast(0) / 2
+                    )
 
                     return true
                 }
@@ -328,7 +332,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     return true
                 } else if (viewModel.scrollWithVolume) {
                     viewModel.onReaderNavigation()
-                    binding.realText.smoothScrollBy(0, -(getBottomY() - getTopY()).coerceAtLeast(0) / 2)
+                    binding.realText.smoothScrollBy(
+                        0,
+                        -(getBottomY() - getTopY()).coerceAtLeast(0) / 2
+                    )
 
                     return true
                 }
@@ -452,8 +459,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         val adapterPosition =
             cachedChapter.indexOfFirst { display ->
                 display.index == desired.index &&
-                    display.innerIndex == desired.innerIndex &&
-                    (desired.char <= 0 || display is TextSpan)
+                        display.innerIndex == desired.innerIndex &&
+                        (desired.char <= 0 || display is TextSpan)
             }
         if (adapterPosition == -1) return
 
@@ -600,7 +607,12 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         config.setArgs(binding.readLoadingBar)
         binding.readTtsProgress.progressTintList = ColorStateList.valueOf(config.textColor)
         binding.readTtsProgress.progressBackgroundTintList =
-            ColorStateList.valueOf(ColorUtils.setAlphaComponent(config.textColor, Color.alpha(config.textColor) / 4))
+            ColorStateList.valueOf(
+                ColorUtils.setAlphaComponent(
+                    config.textColor,
+                    Color.alpha(config.textColor) / 4
+                )
+            )
         floatingTTSControls.setColors(config.backgroundColor, config.textColor)
         aiProgressOverlay.setColors(config.backgroundColor, config.textColor)
     }
@@ -654,9 +666,13 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             ViewCompat.getRootWindowInsets(area)
                 ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         val safeTop = maxOf(0, (insets?.top ?: 0) - location[1]).toFloat()
-        val safeBottom = maxOf(0, location[1] + area.height - (area.rootView.height - (insets?.bottom ?: 0)))
+        val safeBottom =
+            maxOf(0, location[1] + area.height - (area.rootView.height - (insets?.bottom ?: 0)))
         val left = margin + maxOf(0, (insets?.left ?: 0) - location[0])
-        val right = margin + maxOf(0, location[0] + area.width - (area.rootView.width - (insets?.right ?: 0)))
+        val right = margin + maxOf(
+            0,
+            location[0] + area.width - (area.rootView.width - (insets?.right ?: 0))
+        )
         val params = panel.layoutParams as ViewGroup.MarginLayoutParams
         if (params.leftMargin != left || params.rightMargin != right) {
             params.leftMargin = left
@@ -665,12 +681,19 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         }
         val toolbar = binding.readToolbarHolder
         val normalVisible = binding.readNormalLayout.isVisible
-        val toolbarBottom = if (normalVisible && toolbar.isVisible) toolbar.bottom + toolbar.translationY else 0f
+        val toolbarBottom =
+            if (normalVisible && toolbar.isVisible) toolbar.bottom + toolbar.translationY else 0f
         val controls = binding.readerBottomViewHolder
-        val controlsHeight = if (normalVisible && controls.isVisible) controls.height - controls.translationY else 0f
-        val footerHeight = if (normalVisible && binding.readOverlay.isVisible) binding.readOverlay.height else 0
+        val controlsHeight =
+            if (normalVisible && controls.isVisible) controls.height - controls.translationY else 0f
+        val footerHeight =
+            if (normalVisible && binding.readOverlay.isVisible) binding.readOverlay.height else 0
         val bottom =
-            area.height - maxOf(safeBottom.toFloat(), controlsHeight, footerHeight.toFloat()) - panel.height - margin
+            area.height - maxOf(
+                safeBottom.toFloat(),
+                controlsHeight,
+                footerHeight.toFloat()
+            ) - panel.height - margin
         val top = (maxOf(safeTop, toolbarBottom) + margin).coerceAtMost(maxOf(safeTop, bottom))
         panel.translationY = top - panel.top
     }
@@ -712,7 +735,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         if (location[0] >= readerRight || location[0] + panel.width <= readerLeft) return viewport
         val clearance = 12.toPx
         return viewport.copy(
-            obstruction = TTSVerticalBounds(location[1] - clearance, location[1] + panel.height + clearance)
+            obstruction = TTSVerticalBounds(
+                location[1] - clearance,
+                location[1] + panel.height + clearance
+            )
         )
     }
 
@@ -756,25 +782,29 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         // Account only for insets overlapping the reader; decor fitting may already exclude them.
         val safeLeft = maxOf(0, (insets?.left ?: 0) - location[0]).toFloat()
         val safeTop = maxOf(0, (insets?.top ?: 0) - location[1]).toFloat()
-        val safeRight = maxOf(0, location[0] + area.width - (area.rootView.width - (insets?.right ?: 0)))
-        val safeBottom = maxOf(0, location[1] + area.height - (area.rootView.height - (insets?.bottom ?: 0)))
+        val safeRight =
+            maxOf(0, location[0] + area.width - (area.rootView.width - (insets?.right ?: 0)))
+        val safeBottom =
+            maxOf(0, location[1] + area.height - (area.rootView.height - (insets?.bottom ?: 0)))
         val toolbar = binding.readToolbarHolder
         val toolbarBottom = if (toolbar.isVisible) toolbar.bottom + toolbar.translationY else 0f
         val aiPanel = binding.readerAiProgress.root
         val aiBottom = if (aiPanel.isVisible) aiPanel.bottom + aiPanel.translationY else 0f
         val bottomControls = binding.readerBottomViewHolder
-        val controlsHeight = if (bottomControls.isVisible) bottomControls.height - bottomControls.translationY else 0f
+        val controlsHeight =
+            if (bottomControls.isVisible) bottomControls.height - bottomControls.translationY else 0f
         val footerHeight = if (binding.readOverlay.isVisible) binding.readOverlay.height else 0
-        val progressHeight = if (binding.readTtsProgress.isVisible) binding.readTtsProgress.height else 0
+        val progressHeight =
+            if (binding.readTtsProgress.isVisible) binding.readTtsProgress.height else 0
         return FloatingControlsBounds.forArea(
             left = safeLeft + margin,
             top = maxOf(safeTop, toolbarBottom, aiBottom) + margin,
             right = area.width - safeRight - margin,
             bottom =
                 area.height -
-                    maxOf(safeBottom.toFloat(), controlsHeight, footerHeight.toFloat()) -
-                    progressHeight -
-                    margin,
+                        maxOf(safeBottom.toFloat(), controlsHeight, footerHeight.toFloat()) -
+                        progressHeight -
+                        margin,
             panelWidth = panel.width.toFloat(),
             panelHeight = panel.height.toFloat(),
         )
@@ -840,7 +870,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         floatingTTSControls.cancelGestures()
         if (::ttsAutoCentering.isInitialized) ttsAutoCentering.onReaderTouchEnded()
         if (::textAdapter.isInitialized && ::textLayoutManager.isInitialized &&
-            binding.realText.childCount > 0) {
+            binding.realText.childCount > 0
+        ) {
             onScroll()
         }
         super.onPause()
@@ -967,7 +998,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         binding = ReadMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         summaryViewModel.controller.attachChapterSource(viewModel.summaryChapterSource)
-        summaryDialog = com.lagradost.quicknovel.ai.ReaderSummaryDialog(this, summaryViewModel.controller)
+        summaryDialog =
+            com.lagradost.quicknovel.ai.ReaderSummaryDialog(this, summaryViewModel.controller)
         aiProgressOverlay =
             com.lagradost.quicknovel.ai.ReaderAiProgressOverlay(
                 binding.readerAiProgress,
@@ -990,9 +1022,9 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     summaryDialog.render(state)
                     binding.readToolbar.menu.findItem(R.id.reader_summary)?.isEnabled =
                         !summaryViewModel.controller.isProcessing() &&
-                            state !is AiSummaryState.Preparing &&
-                            state !is AiSummaryState.Ready &&
-                            state !is AiSummaryState.Finished
+                                state !is AiSummaryState.Preparing &&
+                                state !is AiSummaryState.Ready &&
+                                state !is AiSummaryState.Finished
                     when (state) {
                         is AiSummaryState.Ready -> {
                             val offscreen = !viewModel.isCurrentSummaryChapter(state.plan.chapter)
@@ -1005,7 +1037,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                                 if (!state.continuous)
                                     when {
                                         state.cacheWriteFailed ->
-                                            showToast(this@ReadActivity2, R.string.ai_summary_cache_failed)
+                                            showToast(
+                                                this@ReadActivity2,
+                                                R.string.ai_summary_cache_failed
+                                            )
+
                                         offscreen ->
                                             showToast(
                                                 this@ReadActivity2,
@@ -1017,6 +1053,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                                     }
                             }
                         }
+
                         is AiSummaryState.Finished -> {
                             val message =
                                 when (state.reason) {
@@ -1026,14 +1063,17 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                                             state.completedChapters,
                                             state.completedChapters,
                                         )
+
                                     AiSummaryFinishReason.CACHE_WRITE_FAILED ->
                                         getString(R.string.ai_summary_continuous_cache_failed)
+
                                     AiSummaryFinishReason.INCOMPLETE ->
                                         getString(R.string.ai_summary_continuous_incomplete)
                                 }
                             summaryViewModel.controller.close()
                             showToast(this@ReadActivity2, message)
                         }
+
                         else -> Unit
                     }
                 }
@@ -1043,14 +1083,18 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             FloatingTTSControls(
                 binding.floatingTtsControls,
                 initialPosition =
-                    getKey<FloatingControlsPosition>(EPUB_TTS_FLOATING_POSITION) ?: FloatingControlsPosition(),
+                    getKey<FloatingControlsPosition>(EPUB_TTS_FLOATING_POSITION)
+                        ?: FloatingControlsPosition(),
                 bounds = ::floatingTTSBounds,
                 savePosition = { setKey(EPUB_TTS_FLOATING_POSITION, it) },
                 togglePlayback = { viewModel.pausePlayTTS() },
                 previousSentence = { viewModel.backwardsTTS() },
                 nextSentence = { viewModel.forwardsTTS() },
             )
-        floatingTTSControls.watchContainerLayout(binding.readNormalLayout, ::updateFloatingTTSPosition)
+        floatingTTSControls.watchContainerLayout(
+            binding.readNormalLayout,
+            ::updateFloatingTTSPosition
+        )
         binding.readToolbarHolder.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateFloatingTTSPosition() }
         binding.readOverlay.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateTTSProgressPosition() }
         binding.readerBottomViewHolder.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -1096,7 +1140,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         lifecycleScope.launch {
                             if (!viewModel.restoreOriginalChapter()) {
                                 val chapter = viewModel.summaryChapter()
-                                if (chapter == null) showToast(this@ReadActivity2, R.string.ai_summary_unavailable)
+                                if (chapter == null) showToast(
+                                    this@ReadActivity2,
+                                    R.string.ai_summary_unavailable
+                                )
                                 else
                                     summaryViewModel.controller.open(
                                         chapter,
@@ -1106,10 +1153,13 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         }
                         true
                     }
+
                     R.id.reader_open_browser -> {
-                        viewModel.chapterBrowserUrl()?.let { BrowserActivity.open(this@ReadActivity2, it) }
+                        viewModel.chapterBrowserUrl()
+                            ?.let { BrowserActivity.open(this@ReadActivity2, it) }
                         true
                     }
+
                     else -> false
                 }
             }
@@ -1315,7 +1365,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     getString(R.string.chapter_word_count_format, label, title)
                 }
             binding.readWordCount.text =
-                if (chapter.showingSummary && label != null) getString(R.string.ai_summary_status_count, label)
+                if (chapter.showingSummary && label != null) getString(
+                    R.string.ai_summary_status_count,
+                    label
+                )
                 else label
             binding.readWordCount.isVisible = count != null
             updateReaderOverlayVisibility()
@@ -1325,7 +1378,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             binding.readActionChapters.setOnClickListener {
                 val builderSingle: AlertDialog.Builder = AlertDialog.Builder(this)
                 val header = ChapterPickerHeaderBinding.inflate(layoutInflater)
-                header.chapterSearch.findViewById<TextView>(androidx.appcompat.R.id.search_src_text).textSize = 14f
+                header.chapterSearch.findViewById<TextView>(androidx.appcompat.R.id.search_src_text).textSize =
+                    14f
                 builderSingle.setCustomTitle(header.root)
                 val currentChapter = viewModel.currentIndex
                 // cant be too safe here
@@ -1362,15 +1416,23 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 dialog.listView.choiceMode = AbsListView.CHOICE_MODE_SINGLE
 
                 fun filterChapters(query: String, scroll: ChapterListScrollPosition? = null) {
-                    visibleChapters = filterChapterTitles(chapterTitles, query, viewModel.chapterListReversed) { it.value }
+                    visibleChapters = filterChapterTitles(
+                        chapterTitles,
+                        query,
+                        viewModel.chapterListReversed
+                    ) { it.value }
                     arrayAdapter.setNotifyOnChange(false)
                     arrayAdapter.clear()
                     arrayAdapter.addAll(visibleChapters.map { it.value })
                     arrayAdapter.notifyDataSetChanged()
                     header.chapterSearchEmpty.isVisible = visibleChapters.isEmpty()
                     dialog.listView.clearChoices()
-                    val selectedPosition = visibleChapters.indexOfFirst { it.index == currentChapter }
-                    if (selectedPosition >= 0) dialog.listView.setItemChecked(selectedPosition, true)
+                    val selectedPosition =
+                        visibleChapters.indexOfFirst { it.index == currentChapter }
+                    if (selectedPosition >= 0) dialog.listView.setItemChecked(
+                        selectedPosition,
+                        true
+                    )
                     if (scroll == null || !dialog.listView.restoreChapterScrollPosition(scroll)) {
                         dialog.listView.setSelection(if (query.isBlank() && selectedPosition >= 0) selectedPosition else 0)
                     }
@@ -1378,10 +1440,15 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
 
                 fun updateSortButton() {
                     header.chapterSort.scaleY = if (viewModel.chapterListReversed) -1f else 1f
-                    val order = getString(if (viewModel.chapterListReversed) R.string.chapter_order_last_to_first
-                        else R.string.chapter_order_first_to_last)
+                    val order = getString(
+                        if (viewModel.chapterListReversed) R.string.chapter_order_last_to_first
+                        else R.string.chapter_order_first_to_last
+                    )
                     ViewCompat.setStateDescription(header.chapterSort, order)
-                    androidx.appcompat.widget.TooltipCompat.setTooltipText(header.chapterSort, order)
+                    androidx.appcompat.widget.TooltipCompat.setTooltipText(
+                        header.chapterSort,
+                        order
+                    )
                 }
                 header.chapterSort.setOnClickListener {
                     val scroll = dialog.listView.chapterScrollPosition()
@@ -1391,7 +1458,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 }
                 updateSortButton()
 
-                header.chapterSearch.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                header.chapterSearch.setOnQueryTextListener(object :
+                    SearchView.OnQueryTextListener {
                     override fun onQueryTextSubmit(query: String): Boolean {
                         filterChapters(query)
                         header.chapterSearch.clearFocus()
@@ -1620,7 +1688,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     super.onScrollStateChanged(recyclerView, newState)
                     if (newState == RecyclerView.SCROLL_STATE_DRAGGING) viewModel.onReaderNavigation()
-                    if(newState == RecyclerView.SCROLL_STATE_SETTLING || newState == RecyclerView.SCROLL_STATE_IDLE){
+                    if (newState == RecyclerView.SCROLL_STATE_SETTLING || newState == RecyclerView.SCROLL_STATE_IDLE) {
                         onScroll()
                     }
                 }
@@ -1681,12 +1749,14 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             }
 
             // Show specific tab
-            binding.readSettingsTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            binding.readSettingsTabs.addOnTabSelectedListener(object :
+                TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab) {
                     tabsToViews.forEachIndexed { index, (_, view) ->
                         view.isVisible = index == tab.position
                     }
                 }
+
                 override fun onTabUnselected(tab: TabLayout.Tab) {}
                 override fun onTabReselected(tab: TabLayout.Tab) {}
             })
@@ -1852,7 +1922,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 val items = ReadActivityViewModel.MLSettings.mapList
 
                 context.showDialog(
-                    items.map { (key,value) ->
+                    items.map { (key, value) ->
                         "${SubtitleHelper.getFlagFromIso(key)} $value"
                     },
                     items.map { it.first }.indexOf(viewModel.mlToLanguage),
@@ -1864,7 +1934,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 }
             }
 
-            binding.readOnlineTranslationSwitch.isChecked = viewModel.currentAgent != TranslatorAgents.OFFLINE
+            binding.readOnlineTranslationSwitch.isChecked =
+                viewModel.currentAgent != TranslatorAgents.OFFLINE
             binding.readOnlineTranslationSwitch.setOnCheckedChangeListener { _, isChecked ->
                 viewModel.mlTranslationAgent = if (isChecked) TranslatorAgents.ONLINE.name
                 else TranslatorAgents.OFFLINE.name
@@ -1873,7 +1944,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 //It could probably be automated, but I have no idea.
                 if (isChecked == false && viewModel.mlFromLanguage == AUTO_LANG) {
                     viewModel.mlFromLanguage = "en"
-                    binding.readMlFrom.text = ReadActivityViewModel.MLSettings.fromShortToDisplay("en")
+                    binding.readMlFrom.text =
+                        ReadActivityViewModel.MLSettings.fromShortToDisplay("en")
                 }
             }
 
@@ -1889,7 +1961,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
 
 
                 context.showDialog(
-                    items.map { (key,value) ->
+                    items.map { (key, value) ->
                         "${SubtitleHelper.getFlagFromIso(key)} $value"
                     },
                     items.map { item -> item.first }.indexOf(viewModel.mlFromLanguage),
@@ -2110,12 +2182,16 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         viewModel::updatePronunciationOverrides,
                         previewContext = previewContext,
                         createPreviewOutput = {
-                            AndroidTTSPreviewOutput(this@ReadActivity2, viewModel.ttsSpeed, viewModel.ttsPitch)
+                            AndroidTTSPreviewOutput(
+                                this@ReadActivity2,
+                                viewModel.ttsSpeed,
+                                viewModel.ttsPitch
+                            )
                         },
                         pauseNarration = viewModel::pauseForTTSPreview,
                         importStore = viewModel.pronunciationImportStore(),
                     )
-                    .show()
+                        .show()
                 }
 
                 readSettingsShowTime.isChecked = viewModel.showTime

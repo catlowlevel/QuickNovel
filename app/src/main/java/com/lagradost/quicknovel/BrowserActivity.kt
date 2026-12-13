@@ -73,8 +73,8 @@ class BrowserActivity : AppCompatActivity() {
             val safe =
                 insets.getInsets(
                     WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout() or
-                        WindowInsetsCompat.Type.ime()
+                            WindowInsetsCompat.Type.displayCutout() or
+                            WindowInsetsCompat.Type.ime()
                 )
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             WindowInsetsCompat.CONSUMED
@@ -94,8 +94,10 @@ class BrowserActivity : AppCompatActivity() {
             when (item.itemId) {
                 R.id.browser_back,
                 R.id.browser_menu_back -> if (browser?.canGoBack() == true) browser?.goBack()
+
                 R.id.browser_forward,
                 R.id.browser_menu_forward -> if (browser?.canGoForward() == true) browser?.goForward()
+
                 R.id.browser_reload -> reload()
                 R.id.browser_open_external -> openExternalBrowser()
                 R.id.browser_copy_link -> copyLink()
@@ -115,7 +117,9 @@ class BrowserActivity : AppCompatActivity() {
                 }
             },
         )
-        lastUrl = browserUrlOrNull(savedInstanceState?.getString(URL) ?: intent.getStringExtra(URL)).orEmpty()
+        lastUrl = browserUrlOrNull(
+            savedInstanceState?.getString(URL) ?: intent.getStringExtra(URL)
+        ).orEmpty()
         if (lastUrl.isEmpty()) {
             Toast.makeText(this, R.string.browser_invalid_url, Toast.LENGTH_SHORT).show()
             finish()
@@ -135,7 +139,10 @@ class BrowserActivity : AppCompatActivity() {
             browser = view
             binding.content.addView(
                 view,
-                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ),
             )
             view.settings.apply {
                 javaScriptEnabled = true
@@ -164,16 +171,24 @@ class BrowserActivity : AppCompatActivity() {
                     }
 
                     override fun onReceivedTitle(view: WebView, title: String?) {
-                        binding.toolbar.title = title?.takeIf { it.isNotBlank() } ?: lastUrl.toHttpUrlOrNull()?.host
+                        binding.toolbar.title =
+                            title?.takeIf { it.isNotBlank() } ?: lastUrl.toHttpUrlOrNull()?.host
                     }
                 }
             view.webViewClient =
                 object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView,
+                        request: WebResourceRequest
+                    ): Boolean {
                         if (!request.isForMainFrame) return false
                         val blocked = browserUrlOrNull(request.url.toString()) == null
                         if (blocked && request.isForMainFrame && request.hasGesture()) {
-                            Toast.makeText(this@BrowserActivity, R.string.browser_invalid_url, Toast.LENGTH_SHORT)
+                            Toast.makeText(
+                                this@BrowserActivity,
+                                R.string.browser_invalid_url,
+                                Toast.LENGTH_SHORT
+                            )
                                 .show()
                         }
                         return blocked
@@ -189,7 +204,8 @@ class BrowserActivity : AppCompatActivity() {
                     ): android.webkit.WebResourceResponse? {
                         if (request.isForMainFrame)
                             request.url.host?.let { host ->
-                                WebViewResolver.capturedHeaders[host] = request.requestHeaders.toMap()
+                                WebViewResolver.capturedHeaders[host] =
+                                    request.requestHeaders.toMap()
                             }
                         return null
                     }
@@ -203,7 +219,11 @@ class BrowserActivity : AppCompatActivity() {
                         binding.progress.isVisible = true
                     }
 
-                    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                    override fun doUpdateVisitedHistory(
+                        view: WebView,
+                        url: String?,
+                        isReload: Boolean
+                    ) {
                         updatePage(view, url)
                     }
 
@@ -213,16 +233,27 @@ class BrowserActivity : AppCompatActivity() {
                         flushCookies()
                     }
 
-                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    override fun onReceivedError(
+                        view: WebView,
+                        request: WebResourceRequest,
+                        error: WebResourceError
+                    ) {
                         if (request.isForMainFrame) showError(R.string.browser_load_failed)
                     }
 
-                    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                    override fun onReceivedSslError(
+                        view: WebView,
+                        handler: SslErrorHandler,
+                        error: SslError
+                    ) {
                         handler.cancel()
                         if (browserUrlOrNull(error.url) == lastUrl) showError(R.string.browser_certificate_error)
                     }
 
-                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    override fun onRenderProcessGone(
+                        view: WebView,
+                        detail: RenderProcessGoneDetail
+                    ): Boolean {
                         binding.content.removeView(view)
                         browser = null
                         view.destroy()
@@ -270,32 +301,47 @@ class BrowserActivity : AppCompatActivity() {
     private fun externalBrowsers(): ExternalBrowsers {
         // Resolve a neutral address, then target a browser explicitly. Resolving the novel's
         // address directly can send it straight back to QuickNovel's deep-link activity.
-        val scheme = currentUrl().toHttpUrlOrNull()?.scheme ?: return ExternalBrowsers(emptyList(), null)
+        val scheme =
+            currentUrl().toHttpUrlOrNull()?.scheme ?: return ExternalBrowsers(emptyList(), null)
         val probe =
-            Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://browser.invalid/")).addCategory(Intent.CATEGORY_BROWSABLE)
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("$scheme://browser.invalid/")
+            ).addCategory(Intent.CATEGORY_BROWSABLE)
         val flags = PackageManager.MATCH_DEFAULT_ONLY or PackageManager.GET_RESOLVED_FILTER
         val candidates =
             packageManager
                 .queryIntentActivities(probe, flags)
                 .filter { candidate ->
                     candidate.activityInfo.packageName != packageName &&
-                        candidate.filter?.let { filter ->
-                            (0 until filter.countDataAuthorities()).all { filter.getDataAuthority(it).host == "*" }
-                        } == true
+                            candidate.filter?.let { filter ->
+                                (0 until filter.countDataAuthorities()).all {
+                                    filter.getDataAuthority(
+                                        it
+                                    ).host == "*"
+                                }
+                            } == true
                 }
                 .distinctBy { it.activityInfo.packageName }
         val preferred =
-            packageManager.resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            packageManager.resolveActivity(
+                probe,
+                PackageManager.MATCH_DEFAULT_ONLY
+            )?.activityInfo?.packageName
         return ExternalBrowsers(
             candidates,
-            candidates.firstOrNull { it.activityInfo.packageName == preferred } ?: candidates.singleOrNull(),
+            candidates.firstOrNull { it.activityInfo.packageName == preferred }
+                ?: candidates.singleOrNull(),
         )
     }
 
     private fun updateExternalBrowserLabel() {
         val name =
             externalBrowsers().direct?.let { candidate ->
-                runCatching { candidate.activityInfo.applicationInfo.loadLabel(packageManager).toString().trim() }
+                runCatching {
+                    candidate.activityInfo.applicationInfo.loadLabel(packageManager).toString()
+                        .trim()
+                }
                     .getOrNull()
                     ?.takeIf { it.isNotEmpty() }
             }
@@ -310,9 +356,13 @@ class BrowserActivity : AppCompatActivity() {
         val browsers = externalBrowsers()
         val targets =
             browsers.candidates.map { candidate ->
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).apply {
-                    component = ComponentName(candidate.activityInfo.packageName, candidate.activityInfo.name)
-                }
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+                    .apply {
+                        component = ComponentName(
+                            candidate.activityInfo.packageName,
+                            candidate.activityInfo.name
+                        )
+                    }
             }
         val target =
             targets.firstOrNull { it.component?.packageName == browsers.direct?.activityInfo?.packageName }
@@ -337,14 +387,20 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun copyLink() {
         getSystemService<ClipboardManager>()
-            ?.setPrimaryClip(ClipData.newPlainText(getString(R.string.browser_copy_link), currentUrl()))
+            ?.setPrimaryClip(
+                ClipData.newPlainText(
+                    getString(R.string.browser_copy_link),
+                    currentUrl()
+                )
+            )
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
             Toast.makeText(this, R.string.browser_link_copied, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun shareLink() {
-        val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, currentUrl())
+        val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, currentUrl())
         try {
             startActivity(Intent.createChooser(share, getString(R.string.result_share)))
         } catch (_: ActivityNotFoundException) {

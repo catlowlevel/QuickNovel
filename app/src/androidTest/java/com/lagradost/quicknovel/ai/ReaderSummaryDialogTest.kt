@@ -14,7 +14,8 @@ import org.junit.runner.RunWith
 /** Exercises real AlertDialog view ownership; JVM controller tests cannot detect this crash. */
 @RunWith(AndroidJUnit4::class)
 class ReaderSummaryDialogTest {
-    private val chapter = AiChapter("test-book", "test-chapter", "Novel", "Chapter", "Original chapter text")
+    private val chapter =
+        AiChapter("test-book", "test-chapter", "Novel", "Chapter", "Original chapter text")
 
     private fun withDialog(test: (AiSummaryController, ReaderSummaryDialog) -> Unit) {
         ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
@@ -23,9 +24,15 @@ class ReaderSummaryDialogTest {
                 val store =
                     object : AiSettingsPersistence {
                         override suspend fun load() =
-                            AiSettings().withConfig(AiProviderConfig("fixture-key", "fixture-model"))
+                            AiSettings().withConfig(
+                                AiProviderConfig(
+                                    "fixture-key",
+                                    "fixture-model"
+                                )
+                            )
 
-                        override suspend fun save(settings: AiSettings) = error("No settings writes expected")
+                        override suspend fun save(settings: AiSettings) =
+                            error("No settings writes expected")
                     }
                 val api =
                     object : AiSummaryApi {
@@ -49,37 +56,39 @@ class ReaderSummaryDialogTest {
     }
 
     @Test
-    fun summarizeRestoreAndSummarizeAgainCanRepeatedlyReopenTheSavedSummaryPopup() = withDialog { controller, dialog ->
-        val views = AiChapterTextViews<String>()
-        controller.open(chapter, "en")
-        dialog.render(controller.state.value)
-        controller.generate()
-        val generated = controller.state.value as AiSummaryState.Ready
-        views.show(chapter, generated.output, generated.output.text, AiOriginalPosition(2, 10))
-        controller.close()
-        dialog.render(controller.state.value)
-        repeat(3) {
-            assertNotNull(views.restore(chapter))
-            assertNull(views.displayed(chapter))
+    fun summarizeRestoreAndSummarizeAgainCanRepeatedlyReopenTheSavedSummaryPopup() =
+        withDialog { controller, dialog ->
+            val views = AiChapterTextViews<String>()
             controller.open(chapter, "en")
-            assertTrue(controller.state.value is AiSummaryState.Saved)
-            dialog.render(controller.state.value) // Previously: child already has a parent.
-            controller.reuse()
-            val reused = controller.state.value as AiSummaryState.Ready
-            views.show(chapter, reused.output, reused.output.text, AiOriginalPosition(2, 10))
+            dialog.render(controller.state.value)
+            controller.generate()
+            val generated = controller.state.value as AiSummaryState.Ready
+            views.show(chapter, generated.output, generated.output.text, AiOriginalPosition(2, 10))
             controller.close()
             dialog.render(controller.state.value)
+            repeat(3) {
+                assertNotNull(views.restore(chapter))
+                assertNull(views.displayed(chapter))
+                controller.open(chapter, "en")
+                assertTrue(controller.state.value is AiSummaryState.Saved)
+                dialog.render(controller.state.value) // Previously: child already has a parent.
+                controller.reuse()
+                val reused = controller.state.value as AiSummaryState.Ready
+                views.show(chapter, reused.output, reused.output.text, AiOriginalPosition(2, 10))
+                controller.close()
+                dialog.render(controller.state.value)
+            }
         }
-    }
 
     @Test
-    fun cancellingAndReopeningConfirmationCreatesAnIndependentDialogView() = withDialog { controller, dialog ->
-        repeat(3) {
-            controller.open(chapter, "en")
-            assertTrue(controller.state.value is AiSummaryState.Confirm)
-            dialog.render(controller.state.value)
-            controller.close()
-            dialog.render(controller.state.value)
+    fun cancellingAndReopeningConfirmationCreatesAnIndependentDialogView() =
+        withDialog { controller, dialog ->
+            repeat(3) {
+                controller.open(chapter, "en")
+                assertTrue(controller.state.value is AiSummaryState.Confirm)
+                dialog.render(controller.state.value)
+                controller.close()
+                dialog.render(controller.state.value)
+            }
         }
-    }
 }

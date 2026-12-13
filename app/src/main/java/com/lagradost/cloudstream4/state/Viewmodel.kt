@@ -155,7 +155,7 @@ data class MultiActiveQuery<T>(
     suspend fun cancelOne(label: T, message: String? = null) {
         mutex.withLock {
             queries.remove(label)?.let { job ->
-                if(message != null) {
+                if (message != null) {
                     job.cancel(message)
                 } else {
                     job.cancel()

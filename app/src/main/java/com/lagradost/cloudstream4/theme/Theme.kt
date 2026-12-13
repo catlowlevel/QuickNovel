@@ -46,30 +46,34 @@ enum class CloudStreamThemeMode {
 }
 
 @Composable
-fun modeToTheme(mode : CloudStreamThemeMode, primaryColor: CloudStreamPrimaryColor) : CloudStreamColorScheme {
+fun modeToTheme(
+    mode: CloudStreamThemeMode,
+    primaryColor: CloudStreamPrimaryColor
+): CloudStreamColorScheme {
     val dynamicTheme = DeviceTheme.resolveDynamicTheme()
     val dynamicPrimary = DeviceTheme.resolveDynamicPrimaryColor()
     val dynamicSecondary = DeviceTheme.resolveDynamicSecondaryColor()
     val systemDark = isSystemInDarkTheme()
-    val color = remember(mode, primaryColor, systemDark, dynamicTheme, dynamicPrimary, dynamicSecondary) {
-        val base = when (mode) {
-            CloudStreamThemeMode.Dark -> darkScheme()
-            CloudStreamThemeMode.Amoled -> amoledScheme()
-            CloudStreamThemeMode.AmoledLight -> amoledLightScheme()
-            CloudStreamThemeMode.Light -> lightScheme()
-            CloudStreamThemeMode.Dracula -> draculaScheme()
-            CloudStreamThemeMode.Lavender -> lavenderScheme()
-            CloudStreamThemeMode.SilentBlue -> silentBlueScheme()
-            CloudStreamThemeMode.FollowSystem -> if (systemDark) darkScheme() else lightScheme()
-            CloudStreamThemeMode.Dynamic -> dynamicTheme
+    val color =
+        remember(mode, primaryColor, systemDark, dynamicTheme, dynamicPrimary, dynamicSecondary) {
+            val base = when (mode) {
+                CloudStreamThemeMode.Dark -> darkScheme()
+                CloudStreamThemeMode.Amoled -> amoledScheme()
+                CloudStreamThemeMode.AmoledLight -> amoledLightScheme()
+                CloudStreamThemeMode.Light -> lightScheme()
+                CloudStreamThemeMode.Dracula -> draculaScheme()
+                CloudStreamThemeMode.Lavender -> lavenderScheme()
+                CloudStreamThemeMode.SilentBlue -> silentBlueScheme()
+                CloudStreamThemeMode.FollowSystem -> if (systemDark) darkScheme() else lightScheme()
+                CloudStreamThemeMode.Dynamic -> dynamicTheme
+            }
+            when {
+                mode == CloudStreamThemeMode.Dynamic -> base
+                primaryColor == CloudStreamPrimaryColor.DYNAMIC -> base.copy(primary = dynamicPrimary)
+                primaryColor == CloudStreamPrimaryColor.DYNAMIC_TWO -> base.copy(primary = dynamicSecondary)
+                else -> base.copy(primary = primaryColor.color)
+            }
         }
-        when {
-            mode == CloudStreamThemeMode.Dynamic -> base
-            primaryColor == CloudStreamPrimaryColor.DYNAMIC -> base.copy(primary = dynamicPrimary)
-            primaryColor == CloudStreamPrimaryColor.DYNAMIC_TWO -> base.copy(primary = dynamicSecondary)
-            else -> base.copy(primary = primaryColor.color)
-        }
-    }
     return color
 }
 
@@ -99,7 +103,8 @@ private fun CloudStreamColorScheme.toMaterial3ColorScheme() = if (isLight) {
     )
 }
 
-internal val LocalSharedInfiniteTransition = staticCompositionLocalOf<InfiniteTransition> { throw NotImplementedError() }
+internal val LocalSharedInfiniteTransition =
+    staticCompositionLocalOf<InfiniteTransition> { throw NotImplementedError() }
 
 /**
  * Global synchronized animation, so many items in e.g. a LazyList can animate at the same time,

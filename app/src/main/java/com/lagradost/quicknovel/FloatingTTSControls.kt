@@ -22,7 +22,8 @@ internal class FloatingTTSControls(
 ) {
     private var position = initialPosition
     private val panel = binding.root
-    private val gesture = FloatingControlsGesture(ViewConfiguration.get(panel.context).scaledTouchSlop.toFloat())
+    private val gesture =
+        FloatingControlsGesture(ViewConfiguration.get(panel.context).scaledTouchSlop.toFloat())
     private var touchOwner: View? = null
     private val buttons = listOf(binding.previous, binding.pausePlay, binding.next)
 
@@ -74,7 +75,9 @@ internal class FloatingTTSControls(
     fun reposition() {
         if (!panel.isVisible || panel.width == 0 || panel.height == 0) return
         // Keep an in-progress drag stable; otherwise restore its saved relative placement.
-        val (x, y) = if (gesture.isActive) bounds().constrain(panel.x, panel.y) else position.place(bounds())
+        val (x, y) = if (gesture.isActive) bounds().constrain(panel.x, panel.y) else position.place(
+            bounds()
+        )
         panel.x = x
         panel.y = y
     }
@@ -119,6 +122,7 @@ internal class FloatingTTSControls(
                         panel.x = x
                         panel.y = y
                     }
+
                 MotionEvent.ACTION_UP -> {
                     if (gesture.isDragging) {
                         position = FloatingControlsPosition.fromOffset(panel.x, panel.y, bounds())
@@ -128,6 +132,7 @@ internal class FloatingTTSControls(
                     cancelGestures()
                     if (click && view !== panel) view.performClick()
                 }
+
                 MotionEvent.ACTION_CANCEL,
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     cancelGestures()

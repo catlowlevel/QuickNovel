@@ -37,7 +37,10 @@ data class AiSettingsState(
 ) {
     /** Editor navigation never changes the configuration selected for use. */
     val editor: AiSettings
-        get() = settings.copy(provider = viewedProvider, selectedProfiles = settings.selectedProfiles + viewedProfiles)
+        get() = settings.copy(
+            provider = viewedProvider,
+            selectedProfiles = settings.selectedProfiles + viewedProfiles
+        )
 
     val isEditorSelected: Boolean
         get() = settings.provider == viewedProvider && settings.profile().id == editor.profile().id
@@ -65,7 +68,10 @@ class AiSettingsController(
                 throw e
             } catch (_: Exception) {
                 mutableState.value =
-                    AiSettingsState(loading = false, notice = AiSettingsNotice.Failed(AiFailure.LOAD_SETTINGS))
+                    AiSettingsState(
+                        loading = false,
+                        notice = AiSettingsNotice.Failed(AiFailure.LOAD_SETTINGS)
+                    )
             }
         }
     }
@@ -74,16 +80,17 @@ class AiSettingsController(
         val current = state.value
         if (current.loading || current.saving || current.viewedProvider == provider) return
         cancelRequest()
-        mutableState.value = state.value.copy(viewedProvider = provider, models = emptyList(), notice = null)
+        mutableState.value =
+            state.value.copy(viewedProvider = provider, models = emptyList(), notice = null)
     }
 
     fun openEditor(provider: AiProvider, id: String) {
         val current = state.value
         if (
             current.loading ||
-                current.saving ||
-                current.editing ||
-                current.settings.profiles[provider].orEmpty().none { it.id == id }
+            current.saving ||
+            current.editing ||
+            current.settings.profiles[provider].orEmpty().none { it.id == id }
         )
             return
         editorCheckpoint = current.settings
@@ -123,9 +130,9 @@ class AiSettingsController(
         val current = state.value
         if (
             current.loading ||
-                current.saving ||
-                current.editing ||
-                current.settings.profiles[provider].orEmpty().none { it.id == id }
+            current.saving ||
+            current.editing ||
+            current.settings.profiles[provider].orEmpty().none { it.id == id }
         )
             return
         if (current.settings.provider == provider && current.settings.profile().id == id) return
@@ -139,7 +146,8 @@ class AiSettingsController(
         // Delete from the checkpoint so unfinished field edits never become saved side effects.
         val original = editorCheckpoint ?: return
         val provider = current.viewedProvider
-        val remaining = original.profiles[provider].orEmpty().filterNot { it.id == current.editor.profile().id }
+        val remaining =
+            original.profiles[provider].orEmpty().filterNot { it.id == current.editor.profile().id }
         var updated =
             original.copy(
                 profiles =
@@ -149,9 +157,9 @@ class AiSettingsController(
                     if (remaining.isEmpty()) original.selectedProfiles - provider
                     else
                         original.selectedProfiles +
-                            (provider to
-                                (original.profile(provider).id.takeIf { id -> remaining.any { it.id == id } }
-                                    ?: remaining.first().id)),
+                                (provider to
+                                        (original.profile(provider).id.takeIf { id -> remaining.any { it.id == id } }
+                                            ?: remaining.first().id)),
             )
         if (updated.provider == provider && remaining.isEmpty()) {
             updated.profiles.entries
@@ -179,7 +187,10 @@ class AiSettingsController(
                 throw e
             } catch (_: Exception) {
                 mutableState.value =
-                    state.value.copy(saving = false, notice = AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS))
+                    state.value.copy(
+                        saving = false,
+                        notice = AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS)
+                    )
             }
         }
     }
@@ -187,12 +198,18 @@ class AiSettingsController(
     fun useConfiguration() {
         val current = state.value
         if (current.isEditorSelected) return
-        edit(current.settings.copy(provider = current.viewedProvider).selectProfile(current.editor.profile().id))
+        edit(
+            current.settings.copy(provider = current.viewedProvider)
+                .selectProfile(current.editor.profile().id)
+        )
     }
 
     private fun editProfile(profile: AiKeyProfile, clearModels: Boolean = false) {
         val current = state.value
-        edit(current.settings.copy(profiles = current.editor.withProfile(profile).profiles), clearModels)
+        edit(
+            current.settings.copy(profiles = current.editor.withProfile(profile).profiles),
+            clearModels
+        )
     }
 
     fun setApiKey(value: String) {
@@ -223,9 +240,9 @@ class AiSettingsController(
         val current = state.value
         if (
             current.loading ||
-                current.saving ||
-                current.editor.profile().id == id ||
-                current.editor.keyProfiles().none { it.id == id }
+            current.saving ||
+            current.editor.profile().id == id ||
+            current.editor.keyProfiles().none { it.id == id }
         )
             return
         cancelRequest()
@@ -245,7 +262,8 @@ class AiSettingsController(
         val current = state.value
         if (current.loading || current.saving) return
         val removed =
-            current.settings.copy(provider = current.viewedProvider).removeProfile(current.editor.profile().id)
+            current.settings.copy(provider = current.viewedProvider)
+                .removeProfile(current.editor.profile().id)
         edit(removed.copy(provider = current.settings.provider), clearModels = true)
         mutableState.value =
             state.value.copy(viewedProfiles = current.viewedProfiles + (current.viewedProvider to removed.profile().id))
@@ -296,7 +314,10 @@ class AiSettingsController(
                         val model = api.testConnection(settings.provider, settings.config())
                         if (revision == token)
                             mutableState.value =
-                                state.value.copy(operation = null, notice = AiSettingsNotice.Connected(model))
+                                state.value.copy(
+                                    operation = null,
+                                    notice = AiSettingsNotice.Connected(model)
+                                )
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -306,7 +327,9 @@ class AiSettingsController(
                             state.value.copy(
                                 operation = null,
                                 notice =
-                                    AiSettingsNotice.Failed((e as? AiProviderException)?.failure ?: AiFailure.NETWORK),
+                                    AiSettingsNotice.Failed(
+                                        (e as? AiProviderException)?.failure ?: AiFailure.NETWORK
+                                    ),
                             )
                 }
             }

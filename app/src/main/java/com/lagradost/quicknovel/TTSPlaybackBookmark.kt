@@ -18,7 +18,7 @@ internal data class TTSPlaybackBookmark(
         if (paragraphAnchor != null && planFingerprint != null && preparedSentence != null) {
             lines.indexOfFirst {
                 it.paragraphStart == displayCharacter(paragraphAnchor) &&
-                    it.fingerprint == planFingerprint && it.ordinal == preparedSentence
+                        it.fingerprint == planFingerprint && it.ordinal == preparedSentence
             }.takeIf { it >= 0 }?.let { return it }
         }
         return character?.takeIf { it >= 0 }?.let { lines.atSource(displayCharacter(it)) }
@@ -42,16 +42,19 @@ internal data class TTSPlaybackBookmark(
     ): Int? {
         if (sentence < 0) return null
         val source = character?.takeIf { it >= 0 } ?: originalLines.getOrNull(sentence)?.startChar
-        return if (source != null) lines.sentenceAtCharacter(displayCharacter(source)) else resolveSentence(lines.size)
+        return if (source != null) lines.sentenceAtCharacter(displayCharacter(source)) else resolveSentence(
+            lines.size
+        )
     }
 }
 
 /** Length-prefix identity parts so books with similar titles/providers cannot share a bookmark. */
 internal fun ttsPlaybackBookKey(vararg identity: String): String {
     val source = identity.joinToString("") { "${it.length}:$it" }
-    return MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8)).joinToString("") {
-        "%02x".format(it)
-    }
+    return MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
+        .joinToString("") {
+            "%02x".format(it)
+        }
 }
 
 internal fun List<TTSHelper.TTSLine>.sentenceAtCharacter(character: Int): Int? {

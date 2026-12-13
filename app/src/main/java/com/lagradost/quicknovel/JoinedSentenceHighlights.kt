@@ -3,7 +3,10 @@ package com.lagradost.quicknovel
 internal data class JoinedSentenceRange(val start: Int, val end: Int)
 
 /** Mark appended continuations, from the removed break through the end of the affected sentence. */
-internal fun joinedSentenceRanges(text: String, plan: ParagraphFormatPlan): List<JoinedSentenceRange> {
+internal fun joinedSentenceRanges(
+    text: String,
+    plan: ParagraphFormatPlan
+): List<JoinedSentenceRange> {
     if (text.isEmpty() || plan.joins.isEmpty()) return emptyList()
     val sentences = TTSSentenceParser.split(text)
     if (sentences.isEmpty()) return emptyList()

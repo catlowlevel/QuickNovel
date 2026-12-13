@@ -14,9 +14,14 @@ class AiCustomEndpointsTest {
     private lateinit var api: AiProviderClient
     private val key = "custom-key-not-for-default-provider"
 
-    private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+    private fun json(body: String) =
+        MockResponse().setHeader("Content-Type", "application/json").setBody(body)
 
-    private fun config(model: String = "custom-model", apiKey: String = key, path: String = "/proxy/v1") =
+    private fun config(
+        model: String = "custom-model",
+        apiKey: String = key,
+        path: String = "/proxy/v1"
+    ) =
         AiProviderConfig(apiKey, model, server.url(path).toString())
 
     private suspend fun failure(reason: AiFailure, block: suspend () -> Unit) {
@@ -32,7 +37,8 @@ class AiCustomEndpointsTest {
     @Before
     fun setUp() {
         server = MockWebServer().apply { start(InetAddress.getByName("127.0.0.1"), 0) }
-        api = AiProviderClient(endpoint = { error("Custom URLs must not contact a default provider") })
+        api =
+            AiProviderClient(endpoint = { error("Custom URLs must not contact a default provider") })
     }
 
     @After
@@ -59,8 +65,14 @@ class AiCustomEndpointsTest {
                     if (provider == AiProvider.OPENAI) "Bearer $key" else null,
                     request.getHeader("Authorization"),
                 )
-                assertEquals(if (provider == AiProvider.GEMINI) key else null, request.getHeader("x-goog-api-key"))
-                assertEquals(if (provider == AiProvider.CLAUDE) key else null, request.getHeader("x-api-key"))
+                assertEquals(
+                    if (provider == AiProvider.GEMINI) key else null,
+                    request.getHeader("x-goog-api-key")
+                )
+                assertEquals(
+                    if (provider == AiProvider.CLAUDE) key else null,
+                    request.getHeader("x-api-key")
+                )
             }
         }
     }
@@ -76,7 +88,10 @@ class AiCustomEndpointsTest {
             )
             assertEquals(
                 AiModel("deepseek-custom", "DeepSeek model"),
-                api.testConnection(AiProvider.OPENAI, config(model = "deepseek-custom", path = "/")),
+                api.testConnection(
+                    AiProvider.OPENAI,
+                    config(model = "deepseek-custom", path = "/")
+                ),
             )
             assertEquals("/models/deepseek-custom", server.takeRequest().path)
             val list = server.takeRequest()
@@ -86,27 +101,38 @@ class AiCustomEndpointsTest {
     }
 
     @Test
-    fun catalogFallbackDoesNotVerifyAnUnknownModelOrHideAuthenticationAndServerErrors() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(404))
-        server.enqueue(json("""{"data":[{"id":"another-model"}]}"""))
-        failure(AiFailure.NOT_FOUND) { api.testConnection(AiProvider.OPENAI, config()) }
-        assertEquals(2, server.requestCount)
-        for ((status, reason) in
-            listOf(401 to AiFailure.AUTHENTICATION, 403 to AiFailure.FORBIDDEN, 503 to AiFailure.SERVER)) {
-            val count = server.requestCount
-            server.enqueue(MockResponse().setResponseCode(status))
-            failure(reason) { api.testConnection(AiProvider.OPENAI, config()) }
-            assertEquals(count + 1, server.requestCount)
+    fun catalogFallbackDoesNotVerifyAnUnknownModelOrHideAuthenticationAndServerErrors() =
+        runBlocking {
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(json("""{"data":[{"id":"another-model"}]}"""))
+            failure(AiFailure.NOT_FOUND) { api.testConnection(AiProvider.OPENAI, config()) }
+            assertEquals(2, server.requestCount)
+            for ((status, reason) in
+            listOf(
+                401 to AiFailure.AUTHENTICATION,
+                403 to AiFailure.FORBIDDEN,
+                503 to AiFailure.SERVER
+            )) {
+                val count = server.requestCount
+                server.enqueue(MockResponse().setResponseCode(status))
+                failure(reason) { api.testConnection(AiProvider.OPENAI, config()) }
+                assertEquals(count + 1, server.requestCount)
+            }
         }
-    }
 
     @Test
-    fun defaultProvidersStillReportMissingModelsWithoutTryingCompatibleCatalogFallback() = runBlocking {
-        val defaultApi = AiProviderClient(endpoint = { server.url("/default/v1/") })
-        server.enqueue(MockResponse().setResponseCode(404))
-        failure(AiFailure.NOT_FOUND) { defaultApi.testConnection(AiProvider.OPENAI, AiProviderConfig(key, "missing")) }
-        assertEquals(1, server.requestCount)
-    }
+    fun defaultProvidersStillReportMissingModelsWithoutTryingCompatibleCatalogFallback() =
+        runBlocking {
+            val defaultApi = AiProviderClient(endpoint = { server.url("/default/v1/") })
+            server.enqueue(MockResponse().setResponseCode(404))
+            failure(AiFailure.NOT_FOUND) {
+                defaultApi.testConnection(
+                    AiProvider.OPENAI,
+                    AiProviderConfig(key, "missing")
+                )
+            }
+            assertEquals(1, server.requestCount)
+        }
 
     @Test
     fun explicitlyConfiguredSelfHostedServersCanBeUsedWithoutSendingDummyKeys() = runBlocking {
@@ -129,13 +155,18 @@ class AiCustomEndpointsTest {
     @Test
     fun malformedCustomUrlsAreRejectedBeforeAnyKeyCanBeSent() = runBlocking {
         for (url in
-            listOf(
-                "not-a-url",
-                "https://user:password@example.com/v1",
-                "https://example.com/v1?key=secret",
-                "https://example.com/#x",
-            )) {
-            failure(AiFailure.INVALID_URL) { api.fetchModels(AiProvider.OPENAI, AiProviderConfig(key, "model", url)) }
+        listOf(
+            "not-a-url",
+            "https://user:password@example.com/v1",
+            "https://example.com/v1?key=secret",
+            "https://example.com/#x",
+        )) {
+            failure(AiFailure.INVALID_URL) {
+                api.fetchModels(
+                    AiProvider.OPENAI,
+                    AiProviderConfig(key, "model", url)
+                )
+            }
         }
         assertEquals(0, server.requestCount)
     }
@@ -155,7 +186,9 @@ class AiCustomEndpointsTest {
         val other = MockWebServer().apply { start(InetAddress.getByName("127.0.0.1"), 0) }
         try {
             for (provider in AiProvider.entries) {
-                server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", other.url("/capture")))
+                server.enqueue(
+                    MockResponse().setResponseCode(307).setHeader("Location", other.url("/capture"))
+                )
                 failure(AiFailure.INVALID_RESPONSE) { api.testConnection(provider, config()) }
             }
             assertEquals(0, other.requestCount)

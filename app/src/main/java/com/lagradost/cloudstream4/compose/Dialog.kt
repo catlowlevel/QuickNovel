@@ -232,9 +232,9 @@ fun <T> SinglePairSelectDialog(
                         val (a, b) = keyPair
                         val isSelected = selected.value == a || selected.value == b
 
-                        val painter = if (a == b)  {
+                        val painter = if (a == b) {
                             R.drawable.ic_baseline_check_24_listview
-                        } else if(selected.value == a) {
+                        } else if (selected.value == a) {
                             R.drawable.ic_baseline_arrow_downward_24
                         } else {
                             R.drawable.ic_baseline_arrow_upward_24

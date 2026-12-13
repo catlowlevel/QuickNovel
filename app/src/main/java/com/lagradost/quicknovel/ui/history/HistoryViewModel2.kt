@@ -150,7 +150,10 @@ class HistoryViewModel2(
                     }
                     updateState {
                         copy(history = history.update(id) {
-                            copy(generating = false, timeOfPageOpened = ImmutableSearchResponse.timeOfPageOpened(id))
+                            copy(
+                                generating = false,
+                                timeOfPageOpened = ImmutableSearchResponse.timeOfPageOpened(id)
+                            )
                         })
                     }
                 }

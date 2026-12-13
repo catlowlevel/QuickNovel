@@ -98,11 +98,13 @@ object SingleSelectionHelper {
         callback: (List<Int>) -> Unit,
     ) {
         val builder =
-            AlertDialog.Builder(this, R.style.AlertDialogCustom).setView(R.layout.bottom_selection_dialog)
+            AlertDialog.Builder(this, R.style.AlertDialogCustom)
+                .setView(R.layout.bottom_selection_dialog)
 
         val dialog = builder.create()
         dialog.show()
-        showDialog(dialog, items, selectedIndex, name,
+        showDialog(
+            dialog, items, selectedIndex, name,
             showApply = true,
             isMultiSelect = true,
             callback = callback,
@@ -119,7 +121,8 @@ object SingleSelectionHelper {
         callback: (Int) -> Unit,
     ) {
         val builder =
-            AlertDialog.Builder(this, R.style.AlertDialogCustom).setView(R.layout.bottom_selection_dialog)
+            AlertDialog.Builder(this, R.style.AlertDialogCustom)
+                .setView(R.layout.bottom_selection_dialog)
 
         val dialog = builder.create()
         dialog.show()

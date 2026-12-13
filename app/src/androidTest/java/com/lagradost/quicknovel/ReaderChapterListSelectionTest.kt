@@ -50,7 +50,10 @@ class ReaderChapterListSelectionTest {
                     assertNull(row.checkMarkDrawable)
                     assertTrue(row.background.isStateful)
                     assertEquals(list.firstVisiblePosition + offset == expected, row.isChecked)
-                    assertEquals(row.isChecked, row.drawableState.contains(android.R.attr.state_checked))
+                    assertEquals(
+                        row.isChecked,
+                        row.drawableState.contains(android.R.attr.state_checked)
+                    )
                 }
             }
 
@@ -120,7 +123,11 @@ class ReaderChapterListSelectionTest {
                     choiceMode = AbsListView.CHOICE_MODE_SINGLE
                     setPadding(0, 11, 0, 0)
                 }
-                adapter = ArrayAdapter(activity, R.layout.reader_chapter_item, visible.map { it.value }.toMutableList())
+                adapter = ArrayAdapter(
+                    activity,
+                    R.layout.reader_chapter_item,
+                    visible.map { it.value }.toMutableList()
+                )
                 list.adapter = adapter
                 activity.setContentView(list)
                 list.setItemChecked(currentChapter, true)

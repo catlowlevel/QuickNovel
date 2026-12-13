@@ -56,10 +56,12 @@ class DynamicInterceptor : Interceptor {
         val response = if (useCloudflare) {
             cloudflareKiller.intercept(chain)
         } else {
-            chain.proceed(request.newBuilder()
-                .removeHeader(CommonHeaders.useCloudflareKillerHeader)
-                .removeHeader(CommonHeaders.useIgnore500Header.first)
-                .build())
+            chain.proceed(
+                request.newBuilder()
+                    .removeHeader(CommonHeaders.useCloudflareKillerHeader)
+                    .removeHeader(CommonHeaders.useIgnore500Header.first)
+                    .build()
+            )
         }
         return if (useIgnore500 && response.code == 500) {
             response.newBuilder()
@@ -76,40 +78,44 @@ class DynamicInterceptor : Interceptor {
 object ImageLoader {
     private const val TAG = "CoilImgLoader"
 
-    internal fun buildImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
-        .crossfade(200)
-        .allowHardware(false) // SDK_INT >= 28, cant use hardware bitmaps for Palette Builder
-        .diskCachePolicy(CachePolicy.ENABLED)
-        .networkCachePolicy(CachePolicy.ENABLED)
-        .memoryCache {
-            MemoryCache.Builder().maxSizePercent(context, 0.1) // Use 10 % of the app's available memory for caching
-                .build()
-        }
-        .diskCache {
-            DiskCache.Builder()
-                .directory(context.cacheDir.resolve("qn_image_cache").toOkioPath())
-                .maxSizeBytes(512L * 1024 * 1024) // 512 MB
-                .maxSizePercent(0.04) // Use 4 % of the device's storage space for disk caching
-                .build()
-        }
-        /** Pass interceptors with care, unnecessary passing tokens to servers
-        or image hosting services causes unauthorized exceptions **/
-        .components {
-            add(OkHttpNetworkFetcherFactory(callFactory = {
-                OkHttpClient()
-                    .newBuilder()
-                    .ignoreAllSSLErrors()
-                    .addInterceptor(DynamicInterceptor())
-                    .addInterceptor(BrowserRequestOriginInterceptor())
-                    .addNetworkInterceptor(BrowserSessionInterceptor(WebViewBrowserCookies))
+    internal fun buildImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .crossfade(200)
+            .allowHardware(false) // SDK_INT >= 28, cant use hardware bitmaps for Palette Builder
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .networkCachePolicy(CachePolicy.ENABLED)
+            .memoryCache {
+                MemoryCache.Builder().maxSizePercent(
+                    context,
+                    0.1
+                ) // Use 10 % of the app's available memory for caching
                     .build()
-            }))
-        }
-        .also {
-            it.setupCoilLogger()
-            Log.d(TAG, "buildImageLoader: Setting COIL Image Loader.")
-        }
-        .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("qn_image_cache").toOkioPath())
+                    .maxSizeBytes(512L * 1024 * 1024) // 512 MB
+                    .maxSizePercent(0.04) // Use 4 % of the device's storage space for disk caching
+                    .build()
+            }
+            /** Pass interceptors with care, unnecessary passing tokens to servers
+            or image hosting services causes unauthorized exceptions **/
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = {
+                    OkHttpClient()
+                        .newBuilder()
+                        .ignoreAllSSLErrors()
+                        .addInterceptor(DynamicInterceptor())
+                        .addInterceptor(BrowserRequestOriginInterceptor())
+                        .addNetworkInterceptor(BrowserSessionInterceptor(WebViewBrowserCookies))
+                        .build()
+                }))
+            }
+            .also {
+                it.setupCoilLogger()
+                Log.d(TAG, "buildImageLoader: Setting COIL Image Loader.")
+            }
+            .build()
 
     /** Use DebugLogger on debug builds which won't slow down release builds & use EventListener for
     Errors on release builds. **/
@@ -138,10 +144,10 @@ object ImageLoader {
         // clear image to avoid loading & flickering issue at fast scrolling (e.g, an image recycler)
         this.dispose()
 
-        if(imageData == null) return // Just in case
+        if (imageData == null) return // Just in case
 
         // setImageResource is better than coil3 on resources due to attr
-        if(imageData is Int) {
+        if (imageData is Int) {
             this.setImageResource(imageData)
             return
         }

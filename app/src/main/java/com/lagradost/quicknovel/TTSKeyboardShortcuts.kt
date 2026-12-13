@@ -12,7 +12,12 @@ internal class TTSKeyboardShortcuts {
 
     private val pressedKeys = mutableSetOf<Int>()
 
-    fun keyDown(keyCode: Int, repeatCount: Int, enabled: Boolean, perform: (Action) -> Unit): Boolean {
+    fun keyDown(
+        keyCode: Int,
+        repeatCount: Int,
+        enabled: Boolean,
+        perform: (Action) -> Unit
+    ): Boolean {
         if (keyCode in pressedKeys) return true
         if (!enabled || repeatCount != 0) return false
         val action =

@@ -46,7 +46,7 @@ private fun SwitchPreferenceWidgetPreview() {
                 SwitchPreferenceWidget(
                     title = "Text preference with icon",
                     subtitle = "Text preference summary",
-                    icon = painterResource(R.drawable.preview_24px) ,
+                    icon = painterResource(R.drawable.preview_24px),
                     checked = true,
                     onCheckedChanged = {},
                 )

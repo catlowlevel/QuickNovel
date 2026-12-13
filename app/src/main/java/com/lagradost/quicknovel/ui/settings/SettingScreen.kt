@@ -202,7 +202,8 @@ object SettingScreen : SearchableSettings {
                         preference = settings.provider.searchLangList,
                         entries = apis.map { api ->
                             val lang = api.lang
-                            val langName = SubtitleHelper.fromTwoLettersToLanguage(lang) ?: "Unknown"
+                            val langName =
+                                SubtitleHelper.fromTwoLettersToLanguage(lang) ?: "Unknown"
                             lang to langName
                         }.sortedBy { it.second.lowercase() }.map { (code, name) ->
                             val flag = SubtitleHelper.getFlagFromIso(code) ?: "🌐"
@@ -361,7 +362,14 @@ object SettingScreen : SearchableSettings {
                         title = stringResource(R.string.ai_provider_settings),
                         subtitle = stringResource(R.string.ai_providers_subtitle),
                         icon = painterResource(R.drawable.ic_baseline_tune_24),
-                        onClick = { context.startActivity(Intent(context, AiSettingsActivity::class.java)) },
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    context,
+                                    AiSettingsActivity::class.java
+                                )
+                            )
+                        },
                     ),
                 ),
             ),

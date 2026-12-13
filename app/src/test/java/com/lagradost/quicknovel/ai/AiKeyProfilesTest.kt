@@ -36,7 +36,10 @@ class AiKeyProfilesTest {
         }
         for (provider in AiProvider.entries) {
             assertEquals(selected[provider], settings.profile(provider).id)
-            assertEquals(AiProviderConfig("${provider.name}-second", "second-model"), settings.config(provider))
+            assertEquals(
+                AiProviderConfig("${provider.name}-second", "second-model"),
+                settings.config(provider)
+            )
         }
     }
 
@@ -44,7 +47,8 @@ class AiKeyProfilesTest {
     fun deletingInactiveKeysDoesNotSwitchTheActiveKeyOrAffectOtherProviders() {
         val first = AiSettings().withConfig(AiProviderConfig("first", "one"))
         val second = first.addProfile().withConfig(AiProviderConfig("second", "two"))
-        val other = second.copy(provider = AiProvider.OPENAI).withConfig(AiProviderConfig("openai", "openai-model"))
+        val other = second.copy(provider = AiProvider.OPENAI)
+            .withConfig(AiProviderConfig("openai", "openai-model"))
         val deleted = other.copy(provider = AiProvider.GEMINI).removeProfile(first.profile().id)
         assertEquals(second.profile().id, deleted.profile().id)
         assertEquals(second.config(), deleted.config())
@@ -71,7 +75,9 @@ class AiKeyProfilesTest {
         val named = second.withProfile(second.profile().copy(name = " Same ")).normalized()
         assertEquals(listOf("Same", "Same"), named.keyProfiles().map { it.name })
         assertEquals(listOf("first", "second"), named.keyProfiles().map { it.config.apiKey })
-        assertEquals(listOf("first-model", "second-model"), named.keyProfiles().map { it.config.model })
+        assertEquals(
+            listOf("first-model", "second-model"),
+            named.keyProfiles().map { it.config.model })
         assertEquals(second.profile().id, named.profile().id)
     }
 

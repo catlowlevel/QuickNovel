@@ -46,7 +46,7 @@ class SearchViewModel : ViewModel() {
         //showToast(card.name)
     }
 
-    var ongoingSearchJob : Job? = null
+    var ongoingSearchJob: Job? = null
 
     fun search(query: String) {
         if (query.length <= 1) {
@@ -66,13 +66,13 @@ class SearchViewModel : ViewModel() {
             repos.filter { a ->
                 (providersActive.isEmpty() || providersActive.contains(a.name))
             }.amap { a ->
-                if(!isActive) return@amap
+                if (!isActive) return@amap
                 currentList.add(OnGoingSearch(a.name, a.search(query)))
                 if (localSearchCounter == searchCounter) {
                     _currentSearch.postValue(currentList)
                 }
             }
-            if(!isActive) return@ioSafe
+            if (!isActive) return@ioSafe
 
             _currentSearch.postValue(currentList)
 
@@ -97,13 +97,13 @@ class SearchViewModel : ViewModel() {
                 if (added == 0) break
                 index++
             }
-            if(!isActive) return@ioSafe
+            if (!isActive) return@ioSafe
 
             _searchResponse.postValue(Resource.Success(list))
         }
     }
 
     fun loadHomepageList(item: HomePageList) {
-       // SearchFragment.loadHomepageList(this, item)
+        // SearchFragment.loadHomepageList(this, item)
     }
 }

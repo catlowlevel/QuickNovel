@@ -7,7 +7,10 @@ class TTSSpeechSymbolsTest {
     private fun assertPreserved(text: String) {
         val lines = TTSHelper.ttsParseText(text, 3)
         assertTrue("Fixture must produce speech", lines.isNotEmpty())
-        for (line in lines) assertEquals(text.substring(line.startChar, line.endChar), line.speakOutMsg)
+        for (line in lines) assertEquals(
+            text.substring(line.startChar, line.endChar),
+            line.speakOutMsg
+        )
         assertEquals(text, lines.joinToString(" ") { it.speakOutMsg })
     }
 

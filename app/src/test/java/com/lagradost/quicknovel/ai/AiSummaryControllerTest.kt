@@ -9,7 +9,13 @@ import java.io.IOException
 class AiSummaryControllerTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val chapter =
-        AiChapter("novel-a", "chapter-4", "Novel A", "Chapter 4", "The first event. Then the second event.")
+        AiChapter(
+            "novel-a",
+            "chapter-4",
+            "Novel A",
+            "Chapter 4",
+            "The first event. Then the second event."
+        )
 
     private class Store : AiSettingsPersistence {
         var value = AiSettings().withConfig(AiProviderConfig("selected-key", "selected-model"))
@@ -56,7 +62,12 @@ class AiSummaryControllerTest {
         assertTrue(api.requests.isEmpty())
         // A settings change while confirmation is open cannot silently change the approved request.
         store.value =
-            AiSettings(provider = AiProvider.OPENAI).withConfig(AiProviderConfig("different-key", "different-model"))
+            AiSettings(provider = AiProvider.OPENAI).withConfig(
+                AiProviderConfig(
+                    "different-key",
+                    "different-model"
+                )
+            )
         controller.generate()
         assertEquals("selected-key", api.requests.single().config.apiKey)
         assertEquals(AiProvider.GEMINI, api.requests.single().provider)
@@ -96,12 +107,12 @@ class AiSummaryControllerTest {
         assertTrue(controller.state.value is AiSummaryState.Ready)
         assertEquals(1, api.requests.size)
         for ((other, language) in
-            listOf(
-                chapter.copy(chapterId = "chapter-5") to "en",
-                chapter.copy(bookId = "other-novel") to "en",
-                chapter.copy(text = "Reloaded text") to "en",
-                chapter to "id",
-            )) {
+        listOf(
+            chapter.copy(chapterId = "chapter-5") to "en",
+            chapter.copy(bookId = "other-novel") to "en",
+            chapter.copy(text = "Reloaded text") to "en",
+            chapter to "id",
+        )) {
             controller.open(other, language)
             assertTrue(controller.state.value is AiSummaryState.Confirm)
         }
@@ -118,7 +129,10 @@ class AiSummaryControllerTest {
         store.value = store.value.withConfig(AiProviderConfig("new-key", "new-model"))
         api.answer = { throw AiProviderException(AiFailure.RATE_LIMIT) }
         controller.regenerate()
-        assertEquals("new-model", (controller.state.value as AiSummaryState.Confirm).plan.config.model)
+        assertEquals(
+            "new-model",
+            (controller.state.value as AiSummaryState.Confirm).plan.config.model
+        )
         assertEquals(1, api.requests.size)
         controller.generate()
         assertEquals(AiFailure.RATE_LIMIT, (controller.state.value as AiSummaryState.Failed).reason)
@@ -127,7 +141,10 @@ class AiSummaryControllerTest {
         controller.open(chapter, "en")
         assertTrue(controller.state.value is AiSummaryState.Saved)
         controller.reuse()
-        assertEquals("A concise recap.", (controller.state.value as AiSummaryState.Ready).output.text)
+        assertEquals(
+            "A concise recap.",
+            (controller.state.value as AiSummaryState.Ready).output.text
+        )
     }
 
     @Test
@@ -155,10 +172,16 @@ class AiSummaryControllerTest {
         val api = Api()
         val controller = AiSummaryController(scope, store, api)
         controller.open(chapter, "en")
-        assertEquals(AiFailure.MISSING_KEY, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.MISSING_KEY,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         store.value = AiSettings().withConfig(AiProviderConfig("key", ""))
         controller.retry()
-        assertEquals(AiFailure.MISSING_MODEL, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.MISSING_MODEL,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         store.value =
             AiSettings(provider = AiProvider.OPENAI)
                 .withConfig(AiProviderConfig("", "local-model", "http://localhost:8080/v1"))
@@ -176,11 +199,20 @@ class AiSummaryControllerTest {
         val api = Api()
         val controller = AiSummaryController(scope, store, api)
         controller.open(chapter, "en")
-        assertEquals(AiFailure.LOAD_SETTINGS, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.LOAD_SETTINGS,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         controller.open(chapter.copy(text = ""), "en")
-        assertEquals(AiFailure.EMPTY_CHAPTER, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.EMPTY_CHAPTER,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         controller.open(chapter.copy(text = "a".repeat(1_000_001)), "en")
-        assertEquals(AiFailure.REQUEST_TOO_LARGE, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.REQUEST_TOO_LARGE,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         controller.generate()
         assertTrue(api.requests.isEmpty())
     }
@@ -196,7 +228,10 @@ class AiSummaryControllerTest {
         api.answer = { AiSummaryOutput(" ") }
         controller.open(other, "en")
         controller.generate()
-        assertEquals(AiFailure.EMPTY_RESPONSE, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.EMPTY_RESPONSE,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         controller.close()
         controller.open(other, "en")
         assertTrue(controller.state.value is AiSummaryState.Confirm)
@@ -210,7 +245,8 @@ class AiSummaryControllerTest {
         controller.open(chapter, "en")
         controller.generate()
         controller.close()
-        store.value = store.value.withConfig(AiProviderConfig("replacement-key", "replacement-model"))
+        store.value =
+            store.value.withConfig(AiProviderConfig("replacement-key", "replacement-model"))
         controller.open(chapter, "en")
         assertTrue(controller.state.value is AiSummaryState.Saved)
         controller.regenerate()
@@ -229,7 +265,8 @@ class AiSummaryControllerTest {
         val ascii = estimateSummaryTokens("a".repeat(100))
         assertTrue(estimateSummaryTokens("界".repeat(100)) > ascii)
         assertTrue(estimateSummaryTokens("😀".repeat(100)) > estimateSummaryTokens("界".repeat(100)))
-        val plan = AiSummaryPlan(chapter, AiProvider.GEMINI, "", AiProviderConfig("key", "model"), "en")
+        val plan =
+            AiSummaryPlan(chapter, AiProvider.GEMINI, "", AiProviderConfig("key", "model"), "en")
         assertTrue(plan.inputTokens > estimateSummaryTokens(chapter.text))
         assertTrue(plan.copy(chapter = chapter.copy(text = chapter.text.repeat(100))).inputTokens > plan.inputTokens)
     }

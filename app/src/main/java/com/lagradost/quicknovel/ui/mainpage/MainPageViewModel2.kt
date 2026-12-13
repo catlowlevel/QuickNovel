@@ -199,7 +199,15 @@ class MainPageViewModel2(
     val searchQuery = SingleActiveQuery(Dispatchers.IO)
     suspend fun search(queryText: String) = searchQuery.launch {
         updateState {
-            copy(openQuery = true, query = query.copy(query = queryText, loading = true, error = null, items = persistentListOf()))
+            copy(
+                openQuery = true,
+                query = query.copy(
+                    query = queryText,
+                    loading = true,
+                    error = null,
+                    items = persistentListOf()
+                )
+            )
         }
         api.searchResult(queryText).onFailure { error ->
             if (error is CancellationException) {
@@ -310,11 +318,14 @@ class MainPageViewModel2(
                 viewModelScope.launch {
                     BookReader.streamRead(action.response, generating = {
                         updateState {
-                            copy(query = query.copy(items = query.items.updateItem(action.response) {
-                                copy(generating = true)
-                            }), filter = filter.copy(items = filter.items.updateItem(action.response) {
-                                copy(generating = true)
-                            }))
+                            copy(
+                                query = query.copy(items = query.items.updateItem(action.response) {
+                                    copy(generating = true)
+                                }),
+                                filter = filter.copy(items = filter.items.updateItem(action.response) {
+                                    copy(generating = true)
+                                })
+                            )
                         }
                     })
 

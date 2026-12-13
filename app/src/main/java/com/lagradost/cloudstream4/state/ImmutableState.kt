@@ -310,7 +310,7 @@ data class SearchableData<Key, Value>(
         if (newFilter == filteredBy && newSorting == sortedBy) {
             return this
         }
-        val newFiltered = if(newFilter == filteredBy) {
+        val newFiltered = if (newFilter == filteredBy) {
             filtered
         } else {
             filter(data = data, filteredBy = newFilter)

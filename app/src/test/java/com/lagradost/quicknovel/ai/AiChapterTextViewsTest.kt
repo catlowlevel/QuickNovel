@@ -4,7 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiChapterTextViewsTest {
-    private val chapter = AiChapter("novel", "chapter-4", "Novel", "Chapter 4", "Full original chapter text.")
+    private val chapter =
+        AiChapter("novel", "chapter-4", "Novel", "Chapter 4", "Full original chapter text.")
     private val output = AiSummaryOutput("A short recap.")
 
     @Test
@@ -74,7 +75,8 @@ class AiChapterTextViewsTest {
         try {
             views.show(chapter, AiSummaryOutput(" "), "empty", AiOriginalPosition())
             fail("Blank output must not replace a readable summary")
-        } catch (_: IllegalArgumentException) {}
+        } catch (_: IllegalArgumentException) {
+        }
         assertEquals("first-book", views.displayed(chapter)?.content)
         assertEquals(AiOriginalPosition(1, 150), views.restore(chapter))
         assertEquals("second-book", views.displayed(other)?.content)

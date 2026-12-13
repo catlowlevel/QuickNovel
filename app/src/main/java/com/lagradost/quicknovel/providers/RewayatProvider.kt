@@ -17,7 +17,7 @@ import com.lagradost.quicknovel.newStreamResponse
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
-object RewayatProvider:  MainAPI() {
+object RewayatProvider : MainAPI() {
     override val name = "Rewayat"
     override val mainUrl = "https://rewayat.club"
     private val secondUrl = "https://api.rewayat.club"
@@ -57,7 +57,7 @@ object RewayatProvider:  MainAPI() {
         "حريم" to "14"
     )
 
-    private fun getListOfPosters(document: Document):List<String>{
+    private fun getListOfPosters(document: Document): List<String> {
         val script = document.select("script")
             .firstOrNull { it.data().contains("window.__NUXT__") }
             ?.data()
@@ -75,70 +75,75 @@ object RewayatProvider:  MainAPI() {
         mainCategory: String?,
         orderBy: String?,
         tag: String?
-    ): HeadMainPageResponse
-    {
-        val url = "$mainUrl/library?type=$mainCategory&ordering=$orderBy${if(!tag.isNullOrEmpty()) "&genre=$tag" else ""}&page=$page"
+    ): HeadMainPageResponse {
+        val url =
+            "$mainUrl/library?type=$mainCategory&ordering=$orderBy${if (!tag.isNullOrEmpty()) "&genre=$tag" else ""}&page=$page"
         val document = app.get(url).document
 
         val imgUrls = getListOfPosters(document)
 
         var i = 0
-        val returnValue = document.select("div.container div.row.row--dense > div").mapNotNull { div ->
-            val title = div.selectFirst("div[role=listitem] div.v-list-item__content div.v-list-item__title")?.text()?.trim() ?: return@mapNotNull null
-            val url = div.selectFirst("a")?.attr("href") ?: return@mapNotNull null
+        val returnValue =
+            document.select("div.container div.row.row--dense > div").mapNotNull { div ->
+                val title =
+                    div.selectFirst("div[role=listitem] div.v-list-item__content div.v-list-item__title")
+                        ?.text()?.trim() ?: return@mapNotNull null
+                val url = div.selectFirst("a")?.attr("href") ?: return@mapNotNull null
 
 
-            newSearchResponse(
-                name = title,
-                url = url
-            ) {
-                posterUrl = imgUrls.getOrNull(i)
-                i++
+                newSearchResponse(
+                    name = title,
+                    url = url
+                ) {
+                    posterUrl = imgUrls.getOrNull(i)
+                    i++
+                }
+
             }
-
-        }
         return HeadMainPageResponse(url, returnValue)
     }
 
 
-    private suspend fun getChapters(document: Document, url: String):List<ChapterData>{
+    private suspend fun getChapters(document: Document, url: String): List<ChapterData> {
         val newUrl = "$secondUrl/api/chapters/${url.substringAfterLast("/")}/?ordering=number&page="
         val chapter = app.get(newUrl + 1).parsed<RewayatMainResponse>()
         val totalChapters = chapter.count
         if (totalChapters > 1) {
-                return (0..< totalChapters).map { chapterNumber ->
-                    val chapterUrl = "$newUrl-------$chapterNumber-------$totalChapters"
-                    newChapterData("Chapter ${chapterNumber + 1}", chapterUrl)
-                }
+            return (0..<totalChapters).map { chapterNumber ->
+                val chapterUrl = "$newUrl-------$chapterNumber-------$totalChapters"
+                newChapterData("Chapter ${chapterNumber + 1}", chapterUrl)
+            }
 
         }
 
-        return document.select("div.v-window-item.v-window-item--active > div[role=list] > div > a").mapIndexedNotNull { index, li ->
-            val name = li.selectFirst("div.v-list-item__content")?.text() ?: "Chapter $index"
-            val url = fixUrl(li.attr("href"))
-            newChapterData(name, url)
-        }
+        return document.select("div.v-window-item.v-window-item--active > div[role=list] > div > a")
+            .mapIndexedNotNull { index, li ->
+                val name = li.selectFirst("div.v-list-item__content")?.text() ?: "Chapter $index"
+                val url = fixUrl(li.attr("href"))
+                newChapterData(name, url)
+            }
     }
 
 
-
-    override suspend fun load(url: String): LoadResponse
-    {
+    override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
         val infoDiv = document.select("div.container")
 
-        val title = infoDiv.selectFirst("h1 > span")?.text() ?: throw ErrorLoadingException("No title")
+        val title =
+            infoDiv.selectFirst("h1 > span")?.text() ?: throw ErrorLoadingException("No title")
 
         val chapters = getChapters(document, url)
         val imgUrls = getListOfPosters(document)[0]
-        return newStreamResponse(title,fixUrl(url), chapters) {
+        return newStreamResponse(title, fixUrl(url), chapters) {
             this.posterUrl = imgUrls
-            this.synopsis = infoDiv.selectFirst("div.text-body-2.font-weight-medium.font-dense.font-cairo.mb-6.text-pre-line span")?.text() ?: ""
+            this.synopsis =
+                infoDiv.selectFirst("div.text-body-2.font-weight-medium.font-dense.font-cairo.mb-6.text-pre-line span")
+                    ?.text() ?: ""
         }
     }
 
 
-    private fun getChapterParagraphs(doc: Document):List<String>?{
+    private fun getChapterParagraphs(doc: Document): List<String>? {
         val script = doc.select("script")
             .firstOrNull { it.data().contains("window.__NUXT__") }
             ?.data()
@@ -146,7 +151,7 @@ object RewayatProvider:  MainAPI() {
             .find(script ?: "")
             ?.groupValues?.get(1)
         val html = contentRaw
-            ?.replace("\\n","")
+            ?.replace("\\n", "")
             ?.replace("\\u003C", "<")
             ?.replace("\\u003E", ">")
             ?.replace("\\u002F", "/")
@@ -162,10 +167,12 @@ object RewayatProvider:  MainAPI() {
     override suspend fun loadHtml(url: String): String? {
         //[url, chapter number]
         val chapterData = url.split("-------")
-        if(chapterData.size == 1){
+        if (chapterData.size == 1) {
             val dc = app.get(url).document
-            val title =  dc.selectFirst("div.v-card__subtitle.headerClassRTL.font-weight-medium.font-cairo")?.outerHtml()?:""
-            val contentElement = getChapterParagraphs(dc)?:return null
+            val title =
+                dc.selectFirst("div.v-card__subtitle.headerClassRTL.font-weight-medium.font-cairo")
+                    ?.outerHtml() ?: ""
+            val contentElement = getChapterParagraphs(dc) ?: return null
             return title + contentElement.joinToString("</br>")
         }
 
@@ -175,19 +182,24 @@ object RewayatProvider:  MainAPI() {
         val itemsPerPage = 24
 
         val remainder = totalChapters % itemsPerPage
-        val offset = if(remainder == 0) 0 else itemsPerPage - remainder
+        val offset = if (remainder == 0) 0 else itemsPerPage - remainder
         val adjustedIndex = chapterBigIndex + offset
 
-        val normalPage = if(remainder > chapterBigIndex) (adjustedIndex / itemsPerPage) + 1 else (chapterBigIndex / itemsPerPage) + 1
+        val normalPage =
+            if (remainder > chapterBigIndex) (adjustedIndex / itemsPerPage) + 1 else (chapterBigIndex / itemsPerPage) + 1
         val chapterIndex = chapterBigIndex % itemsPerPage
 
         val document = app.get("$baseUrl$normalPage").parsed<RewayatMainResponse>()
 
         val chapter = document.results.getOrNull(chapterIndex) ?: return null
-        val dc = app.get("$mainUrl/novel/${url.substringAfterLast("chapters/").substringBefore("/?ordering")}/${chapter.number}").document
-        val title =  dc.selectFirst("h1 a")?.outerHtml()?:""
-        val contentElement = getChapterParagraphs(dc)?:return null
-        return title +"</br>"+ contentElement.joinToString("</br>")
+        val dc = app.get(
+            "$mainUrl/novel/${
+                url.substringAfterLast("chapters/").substringBefore("/?ordering")
+            }/${chapter.number}"
+        ).document
+        val title = dc.selectFirst("h1 a")?.outerHtml() ?: ""
+        val contentElement = getChapterParagraphs(dc) ?: return null
+        return title + "</br>" + contentElement.joinToString("</br>")
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
@@ -195,9 +207,9 @@ object RewayatProvider:  MainAPI() {
         val document = app.get(url).parsed<RewayatSearchResponse>()
         return document.results.map { element ->
             val title = element.english
-            val novelUrl = fixUrl("/novel/"+element.slug)
+            val novelUrl = fixUrl("/novel/" + element.slug)
             val coverUrl = secondUrl + element.posterUrl
-            newSearchResponse(title, novelUrl){
+            newSearchResponse(title, novelUrl) {
                 posterUrl = coverUrl
             }
         }

@@ -8,8 +8,10 @@ import org.junit.Test
 
 class AiSummaryKeySelectionTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-    private val chapter = AiChapter("harbor", "chapter-1", "Harbor", "First arrival", "A ship arrives before dawn.")
-    private val primary = AiKeyProfile("primary", "Personal", AiProviderConfig("fixture-primary", "primary-model"))
+    private val chapter =
+        AiChapter("harbor", "chapter-1", "Harbor", "First arrival", "A ship arrives before dawn.")
+    private val primary =
+        AiKeyProfile("primary", "Personal", AiProviderConfig("fixture-primary", "primary-model"))
     private val alternate =
         AiKeyProfile(
             "alternate",
@@ -19,7 +21,10 @@ class AiSummaryKeySelectionTest {
 
     private fun settings() =
         AiSettings(
-            profiles = mapOf(AiProvider.GEMINI to listOf(primary), AiProvider.OPENAI to listOf(alternate)),
+            profiles = mapOf(
+                AiProvider.GEMINI to listOf(primary),
+                AiProvider.OPENAI to listOf(alternate)
+            ),
             selectedProfiles = mapOf(AiProvider.GEMINI to primary.id),
         )
 
@@ -28,12 +33,14 @@ class AiSummaryKeySelectionTest {
 
         override suspend fun load() = loader()
 
-        override suspend fun save(settings: AiSettings) = error("Reader selection must not rewrite global settings")
+        override suspend fun save(settings: AiSettings) =
+            error("Reader selection must not rewrite global settings")
     }
 
     private class Api : AiSummaryApi {
         val calls = mutableListOf<AiSummaryPlan>()
-        var answer: suspend () -> AiSummaryOutput = { AiSummaryOutput("The ship reaches the harbor.") }
+        var answer: suspend () -> AiSummaryOutput =
+            { AiSummaryOutput("The ship reaches the harbor.") }
 
         override suspend fun summarize(
             provider: AiProvider,
@@ -166,13 +173,16 @@ class AiSummaryKeySelectionTest {
                     .copy(
                         profiles =
                             settings().profiles +
-                                (AiProvider.GEMINI to listOf(primary.copy(config = AiProviderConfig())))
+                                    (AiProvider.GEMINI to listOf(primary.copy(config = AiProviderConfig())))
                     )
             )
         val api = Api()
         val controller = AiSummaryController(scope, store, api)
         controller.open(chapter, "en")
-        assertEquals(AiFailure.MISSING_KEY, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.MISSING_KEY,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         assertEquals(2, controller.savedKeys.size)
         controller.selectKey(AiProvider.OPENAI, alternate.id)
         assertEquals(alternate.config, controller.confirm().plan.config)
@@ -192,7 +202,10 @@ class AiSummaryKeySelectionTest {
         controller.close()
         store.value = settings().copy(profiles = mapOf(AiProvider.GEMINI to listOf(primary)))
         controller.open(chapter, "en")
-        assertEquals(AiFailure.MISSING_KEY, (controller.state.value as AiSummaryState.Failed).reason)
+        assertEquals(
+            AiFailure.MISSING_KEY,
+            (controller.state.value as AiSummaryState.Failed).reason
+        )
         assertNull(controller.selectedKey)
         controller.generate()
         assertTrue(api.calls.isEmpty())
@@ -203,7 +216,8 @@ class AiSummaryKeySelectionTest {
     @Test
     fun aLateCancelledSettingsLoadCannotReplaceTheKeysForTheCurrentPopup() {
         val pending = CompletableDeferred<AiSettings>()
-        val store = Store(settings()).apply { loader = { withContext(NonCancellable) { pending.await() } } }
+        val store =
+            Store(settings()).apply { loader = { withContext(NonCancellable) { pending.await() } } }
         val api = Api()
         val controller = AiSummaryController(scope, store, api)
         controller.open(chapter, "en")

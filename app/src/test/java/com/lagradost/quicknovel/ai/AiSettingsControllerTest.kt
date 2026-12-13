@@ -27,12 +27,16 @@ class AiSettingsControllerTest {
     }
 
     private class Api : AiProviderApi {
-        var models: suspend (AiProvider, AiProviderConfig) -> List<AiModel> = { _, _ -> listOf(AiModel("found-model")) }
-        var check: suspend (AiProvider, AiProviderConfig) -> AiModel = { _, config -> AiModel(config.model) }
+        var models: suspend (AiProvider, AiProviderConfig) -> List<AiModel> =
+            { _, _ -> listOf(AiModel("found-model")) }
+        var check: suspend (AiProvider, AiProviderConfig) -> AiModel =
+            { _, config -> AiModel(config.model) }
 
-        override suspend fun fetchModels(provider: AiProvider, config: AiProviderConfig) = models(provider, config)
+        override suspend fun fetchModels(provider: AiProvider, config: AiProviderConfig) =
+            models(provider, config)
 
-        override suspend fun testConnection(provider: AiProvider, config: AiProviderConfig) = check(provider, config)
+        override suspend fun testConnection(provider: AiProvider, config: AiProviderConfig) =
+            check(provider, config)
     }
 
     @After
@@ -56,10 +60,16 @@ class AiSettingsControllerTest {
         controller.save()
         assertFalse(controller.state.value.dirty)
         assertEquals(AiSettingsNotice.Saved, controller.state.value.notice)
-        assertEquals(AiProviderConfig("gemini-key", "gemini-test"), store.value.config(AiProvider.GEMINI))
+        assertEquals(
+            AiProviderConfig("gemini-key", "gemini-test"),
+            store.value.config(AiProvider.GEMINI)
+        )
         val reopened = AiSettingsController(scope, store, Api())
         assertEquals(AiProvider.OPENAI, reopened.state.value.settings.provider)
-        assertEquals(AiProviderConfig("openai-key", "chosen-openai"), reopened.state.value.editor.config())
+        assertEquals(
+            AiProviderConfig("openai-key", "chosen-openai"),
+            reopened.state.value.editor.config()
+        )
     }
 
     @Test
@@ -72,7 +82,10 @@ class AiSettingsControllerTest {
         assertEquals(listOf(AiModel("found-model")), controller.state.value.models)
         assertEquals("manual-model", controller.state.value.editor.config().model)
         controller.testConnection()
-        assertEquals(AiSettingsNotice.Connected(AiModel("manual-model")), controller.state.value.notice)
+        assertEquals(
+            AiSettingsNotice.Connected(AiModel("manual-model")),
+            controller.state.value.notice
+        )
         assertTrue(controller.state.value.dirty)
         assertEquals(0, store.writes)
         controller.setModel("another-model")
@@ -104,7 +117,8 @@ class AiSettingsControllerTest {
     @Test
     fun editingCredentialsInvalidatesEvenALateSuccessfulConnectionCheck() {
         val oldResult = CompletableDeferred<AiModel>()
-        val api = Api().apply { check = { _, _ -> withContext(NonCancellable) { oldResult.await() } } }
+        val api =
+            Api().apply { check = { _, _ -> withContext(NonCancellable) { oldResult.await() } } }
         val controller = AiSettingsController(scope, Store(), api)
         controller.setApiKey("old-key")
         controller.setModel("model")
@@ -122,7 +136,10 @@ class AiSettingsControllerTest {
         val controller = AiSettingsController(scope, store, Api())
         controller.setApiKey("new-key")
         controller.save()
-        assertEquals(AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS), controller.state.value.notice)
+        assertEquals(
+            AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS),
+            controller.state.value.notice
+        )
         assertTrue(controller.state.value.dirty)
         assertEquals("new-key", controller.state.value.editor.config().apiKey)
         assertEquals(0, store.writes)
@@ -137,7 +154,10 @@ class AiSettingsControllerTest {
         val store = Store().apply { failLoad = true }
         val controller = AiSettingsController(scope, store, Api())
         assertFalse(controller.state.value.loading)
-        assertEquals(AiSettingsNotice.Failed(AiFailure.LOAD_SETTINGS), controller.state.value.notice)
+        assertEquals(
+            AiSettingsNotice.Failed(AiFailure.LOAD_SETTINGS),
+            controller.state.value.notice
+        )
         assertEquals(0, store.writes)
     }
 
@@ -153,7 +173,10 @@ class AiSettingsControllerTest {
         assertNull(controller.state.value.notice)
         api.check = { _, _ -> throw AiProviderException(AiFailure.AUTHENTICATION) }
         controller.testConnection()
-        assertEquals(AiSettingsNotice.Failed(AiFailure.AUTHENTICATION), controller.state.value.notice)
+        assertEquals(
+            AiSettingsNotice.Failed(AiFailure.AUTHENTICATION),
+            controller.state.value.notice
+        )
         assertEquals("key", controller.state.value.editor.config().apiKey)
     }
 
@@ -198,7 +221,10 @@ class AiSettingsControllerTest {
         assertTrue(controller.state.value.models.isEmpty())
         controller.testConnection()
         assertEquals(
-            listOf(AiProviderConfig("work-key", "work-model"), AiProviderConfig("personal-key", "personal-model")),
+            listOf(
+                AiProviderConfig("work-key", "work-model"),
+                AiProviderConfig("personal-key", "personal-model")
+            ),
             used,
         )
         controller.selectKey(work)
@@ -206,15 +232,21 @@ class AiSettingsControllerTest {
         controller.save()
         val reopened = AiSettingsController(scope, store, api)
         assertEquals(work, reopened.state.value.editor.profile().id)
-        assertEquals(listOf("Personal", "Work"), reopened.state.value.settings.keyProfiles().map { it.name })
+        assertEquals(
+            listOf("Personal", "Work"),
+            reopened.state.value.settings.keyProfiles().map { it.name })
         reopened.selectKey(personal)
-        assertEquals(AiProviderConfig("personal-key", "personal-model"), reopened.state.value.editor.config())
+        assertEquals(
+            AiProviderConfig("personal-key", "personal-model"),
+            reopened.state.value.editor.config()
+        )
     }
 
     @Test
     fun switchingKeysInvalidatesLateChecksAndDoesNotReuseAnotherKeysModelCatalog() {
         val oldResult = CompletableDeferred<AiModel>()
-        val api = Api().apply { check = { _, _ -> withContext(NonCancellable) { oldResult.await() } } }
+        val api =
+            Api().apply { check = { _, _ -> withContext(NonCancellable) { oldResult.await() } } }
         val controller = AiSettingsController(scope, Store(), api)
         controller.setApiKey("first")
         controller.setModel("first-model")
@@ -229,7 +261,10 @@ class AiSettingsControllerTest {
         assertNull(controller.state.value.notice)
         assertNull(controller.state.value.operation)
         assertTrue(controller.state.value.models.isEmpty())
-        assertEquals(AiProviderConfig("first", "first-model"), controller.state.value.editor.config())
+        assertEquals(
+            AiProviderConfig("first", "first-model"),
+            controller.state.value.editor.config()
+        )
     }
 
     @Test
@@ -333,10 +368,16 @@ class AiSettingsControllerTest {
         controller.setModel("draft-model")
         controller.testConnection()
         controller.save()
-        assertEquals(listOf(AiProvider.OPENAI to AiProviderConfig("draft-key", "draft-model")), requests)
+        assertEquals(
+            listOf(AiProvider.OPENAI to AiProviderConfig("draft-key", "draft-model")),
+            requests
+        )
         assertEquals(AiProvider.GEMINI, store.value.provider)
         assertEquals(initial.config(), store.value.config())
-        assertEquals(AiProviderConfig("draft-key", "draft-model"), store.value.config(AiProvider.OPENAI))
+        assertEquals(
+            AiProviderConfig("draft-key", "draft-model"),
+            store.value.config(AiProvider.OPENAI)
+        )
         assertEquals(AiProvider.OPENAI, controller.state.value.editor.provider)
         assertFalse(controller.state.value.isEditorSelected)
         controller.useConfiguration()
@@ -392,7 +433,10 @@ class AiSettingsControllerTest {
         controller.selectKey(first)
         controller.useConfiguration()
         controller.save()
-        assertEquals(first, AiSettingsController(scope, store, Api()).state.value.settings.profile().id)
+        assertEquals(
+            first,
+            AiSettingsController(scope, store, Api()).state.value.settings.profile().id
+        )
     }
 
     @Test
@@ -400,7 +444,8 @@ class AiSettingsControllerTest {
         val initial = AiSettings().withConfig(AiProviderConfig("active-key", "active-model"))
         val store = Store(initial)
         val result = CompletableDeferred<List<AiModel>>()
-        val api = Api().apply { models = { _, _ -> withContext(NonCancellable) { result.await() } } }
+        val api =
+            Api().apply { models = { _, _ -> withContext(NonCancellable) { result.await() } } }
         val controller = AiSettingsController(scope, store, api)
         controller.createKey(AiProvider.OPENAI)
         assertTrue(controller.state.value.editing)
@@ -491,7 +536,10 @@ class AiSettingsControllerTest {
         assertFalse(controller.state.value.editing)
         assertFalse(controller.state.value.dirty)
         assertEquals(initial, controller.state.value.settings)
-        assertEquals(AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS), controller.state.value.notice)
+        assertEquals(
+            AiSettingsNotice.Failed(AiFailure.SAVE_SETTINGS),
+            controller.state.value.notice
+        )
         store.failSave = false
         controller.activateKey(AiProvider.GEMINI, first)
         assertEquals(AiProvider.GEMINI, store.value.provider)
@@ -563,7 +611,8 @@ class AiSettingsControllerTest {
     @Test
     fun editingAnEndpointInvalidatesItsOldCatalogAndLateConnectionResults() {
         val oldCheck = CompletableDeferred<AiModel>()
-        val api = Api().apply { check = { _, _ -> withContext(NonCancellable) { oldCheck.await() } } }
+        val api =
+            Api().apply { check = { _, _ -> withContext(NonCancellable) { oldCheck.await() } } }
         val controller = AiSettingsController(scope, Store(), api)
         controller.setApiKey("key")
         controller.setModel("model")

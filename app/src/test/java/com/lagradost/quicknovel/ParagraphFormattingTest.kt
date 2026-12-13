@@ -18,7 +18,10 @@ class ParagraphFormattingTest {
 
     @Test
     fun removesOnlyBoundaryWhitespaceAndAcceptsWindowsLineEndings() {
-        assertEquals("He looked at her, then left.", formatted("He looked at  \r\n\r\n\ther, then left."))
+        assertEquals(
+            "He looked at her, then left.",
+            formatted("He looked at  \r\n\r\n\ther, then left.")
+        )
         assertEquals("  He  looked at her.  ", formatted("  He  looked at\n\nher.  "))
     }
 
@@ -37,19 +40,19 @@ class ParagraphFormattingTest {
     @Test
     fun preservesHeadingsSceneBreaksListsAndImageRows() {
         for (structure in
-            listOf(
-                "Chapter 4",
-                "The Next Day",
-                "***",
-                "---",
-                "1. First item",
-                "• First item",
-                "- First item",
-                "a) First item",
-                "\uFFFC",
-                "# heading",
-                "> quoted text",
-            )) {
+        listOf(
+            "Chapter 4",
+            "The Next Day",
+            "***",
+            "---",
+            "1. First item",
+            "• First item",
+            "- First item",
+            "a) First item",
+            "\uFFFC",
+            "# heading",
+            "> quoted text",
+        )) {
             val source = "He was walking\n\n$structure\n\nthrough the forest."
             assertEquals(source, formatted(source))
         }
@@ -66,7 +69,10 @@ class ParagraphFormattingTest {
 
     @Test
     fun supportsUncasedProseWithoutMergingSentencesPastFullStops() {
-        assertEquals("彼は森の中を歩いていた。\n\n次の日だった。", formatted("彼は森の中を\n\n歩いていた。\n\n次の日だった。"))
+        assertEquals(
+            "彼は森の中を歩いていた。\n\n次の日だった。",
+            formatted("彼は森の中を\n\n歩いていた。\n\n次の日だった。")
+        )
         assertEquals("그는 숲을 걷고 있었다.", formatted("그는 숲을\n\n걷고 있었다."))
     }
 
@@ -74,12 +80,16 @@ class ParagraphFormattingTest {
     fun keepsHyphensWithoutIntroducingAnExtraSpaceInsideTheWord() {
         assertEquals("A well-known name.", formatted("A well-\n\nknown name."))
         assertEquals("He hesitated—\n\nthen stopped.", formatted("He hesitated—\n\nthen stopped."))
-        assertEquals("He hesitated -\n\nthen stopped.", formatted("He hesitated -\n\nthen stopped."))
+        assertEquals(
+            "He hesitated -\n\nthen stopped.",
+            formatted("He hesitated -\n\nthen stopped.")
+        )
     }
 
     @Test
     fun styledStructuralRowsProtectOnlyTheirAdjacentBoundaries() {
-        val source = "An unfinished heading\n\nwith lower case\n\nHe was walking\n\nthrough the forest."
+        val source =
+            "An unfinished heading\n\nwith lower case\n\nHe was walking\n\nthrough the forest."
         val heading = 0 until "An unfinished heading".length
         val plan = ParagraphFormatting.plan(source, listOf(heading))
         assertEquals(
@@ -109,13 +119,13 @@ class ParagraphFormattingTest {
     @Test
     fun formattingIsIdempotentAndLeavesAlreadyFormattedOrEmptyTextAlone() {
         for (source in
-            listOf(
-                "",
-                "\n\n",
-                "One complete paragraph.",
-                "He looked at\n\nher.\n\nThen left.",
-                "\n\nHe looked at\n\nher.\n",
-            )) {
+        listOf(
+            "",
+            "\n\n",
+            "One complete paragraph.",
+            "He looked at\n\nher.\n\nThen left.",
+            "\n\nHe looked at\n\nher.\n",
+        )) {
             val once = formatted(source)
             assertEquals(once, formatted(once))
         }
@@ -126,13 +136,21 @@ class ParagraphFormattingTest {
         val source = "He looked at\n\nher with surprise.\n\nThen left."
         val display = formatted(source)
         val lines = TTSHelper.ttsParseText(display, 7)
-        assertEquals(listOf("He looked at her with surprise.", "Then left."), lines.map { it.speakOutMsg })
-        for (line in lines) assertEquals(line.speakOutMsg, display.substring(line.startChar, line.endChar))
+        assertEquals(
+            listOf("He looked at her with surprise.", "Then left."),
+            lines.map { it.speakOutMsg })
+        for (line in lines) assertEquals(
+            line.speakOutMsg,
+            display.substring(line.startChar, line.endChar)
+        )
         val highlights =
             TTSReaderOverrideHighlights().apply {
                 updateRules(listOf(TTSWordOverride(find = "her with", replacement = "them with")))
             }
-        assertEquals(listOf(TTSOverrideMatch(13, 21)), highlights.forParagraph(lines, 7, 0, display.indexOf('\n')))
+        assertEquals(
+            listOf(TTSOverrideMatch(13, 21)),
+            highlights.forParagraph(lines, 7, 0, display.indexOf('\n'))
+        )
     }
 
     @Test

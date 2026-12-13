@@ -9,8 +9,8 @@ internal object TTSSentenceParser {
     private val namedAttribution =
         Regex(
             "^(?:\\p{Lu}[\\p{L}’'\\-]*)(?:[ \\t]+\\p{Lu}[\\p{L}’'\\-]*){0,2}[ \\t]+" +
-                "(?:[\\p{L}]+ly[ \\t]+){0,2}" +
-                "(?:said|asked|replied|shouted|whispered|yelled|murmured|exclaimed|cried|answered|added|continued|muttered|called)\\b"
+                    "(?:[\\p{L}]+ly[ \\t]+){0,2}" +
+                    "(?:said|asked|replied|shouted|whispered|yelled|murmured|exclaimed|cried|answered|added|continued|muttered|called)\\b"
         )
 
     fun split(text: String): List<TTSSentenceRange> {
@@ -49,7 +49,8 @@ internal object TTSSentenceParser {
                 continue
             }
 
-            val ellipsis = character == '…' || (character == '.' && text.getOrNull(cursor + 1) == '.')
+            val ellipsis =
+                character == '…' || (character == '.' && text.getOrNull(cursor + 1) == '.')
             if (character == '.' && !ellipsis && abbreviations.continuesPeriod(cursor, limit)) {
                 cursor++
                 continue
@@ -57,8 +58,8 @@ internal object TTSSentenceParser {
             var punctuationEnd = cursor + 1
             while (
                 punctuationEnd < limit &&
-                    text[punctuationEnd] in terminals &&
-                    !abbreviations.protectsPunctuation(punctuationEnd)
+                text[punctuationEnd] in terminals &&
+                !abbreviations.protectsPunctuation(punctuationEnd)
             ) punctuationEnd++
             var end = punctuationEnd
             while (end < limit && text[end] in closers) end++
@@ -67,14 +68,19 @@ internal object TTSSentenceParser {
             val insideParenthesis = brackets.any { it > start }
             val continuingEllipsis =
                 ellipsis &&
-                    (cursor until punctuationEnd).all { text[it] == '.' || text[it] == '…' } &&
-                    next < limit &&
-                    text[next].isLowerCase()
+                        (cursor until punctuationEnd).all { text[it] == '.' || text[it] == '…' } &&
+                        next < limit &&
+                        text[next].isLowerCase()
             val attribution =
                 hasClosingQuote &&
-                    next < limit &&
-                    (text[next].isLowerCase() ||
-                        namedAttribution.containsMatchIn(text.substring(next, minOf(limit, next + 160))))
+                        next < limit &&
+                        (text[next].isLowerCase() ||
+                                namedAttribution.containsMatchIn(
+                                    text.substring(
+                                        next,
+                                        minOf(limit, next + 160)
+                                    )
+                                ))
             if (insideParenthesis || continuingEllipsis || attribution) {
                 cursor = punctuationEnd
                 continue

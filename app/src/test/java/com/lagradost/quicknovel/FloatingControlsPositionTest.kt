@@ -31,7 +31,10 @@ class FloatingControlsPositionTest {
         assertEquals(12f to 70f, left to top)
         val (right, bottom) = portrait.constrain(10_000f, 10_000f)
         assertEquals(196f to 644f, right to bottom)
-        assertEquals(196f to 644f, FloatingControlsPosition.fromOffset(10_000f, 10_000f, portrait).place(portrait))
+        assertEquals(
+            196f to 644f,
+            FloatingControlsPosition.fromOffset(10_000f, 10_000f, portrait).place(portrait)
+        )
         // Opening the toolbar/playback controls reduces the usable movement range.
         val withControls = FloatingControlsBounds.forArea(12f, 126f, 348f, 640f, 152f, 56f)
         assertEquals(196f to 584f, FloatingControlsPosition().place(withControls))

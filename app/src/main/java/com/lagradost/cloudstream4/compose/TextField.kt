@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 @Composable
 fun BlackTextField(
     value: String,
-    placeHolder : String,
+    placeHolder: String,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,

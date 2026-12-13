@@ -17,6 +17,9 @@ internal class AiSummaryRenderer(context: Context) {
 
     fun chapter(source: LiveChapterData, output: AiSummaryOutput): LiveChapterData {
         val rendered = render(output.text)
-        return source.copy(rendered = rendered, spans = TTSHelper.parseTextToSpans(rendered, source.index))
+        return source.copy(
+            rendered = rendered,
+            spans = TTSHelper.parseTextToSpans(rendered, source.index)
+        )
     }
 }

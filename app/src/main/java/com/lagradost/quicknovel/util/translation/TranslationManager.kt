@@ -28,25 +28,34 @@ class TranslationManager {
     private var currentFrom: String? = null
     private var currentTo: String? = null
 
-    suspend fun isModelDownloaded(source: String, target: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val modelManager = RemoteModelManager.getInstance()
-            val sDownloaded = if (source == "en") true
-            else Tasks.await(modelManager.isModelDownloaded(
-                TranslateRemoteModel.Builder(source).build()
-            ))
-            val tDownloaded = if (target == "en") true
-            else Tasks.await(modelManager.isModelDownloaded(
-                TranslateRemoteModel.Builder(target).build()
-            ))
-            return@withContext sDownloaded && tDownloaded
-        } catch (e: Exception) {
-            logError(e)
-            return@withContext false
+    suspend fun isModelDownloaded(source: String, target: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val modelManager = RemoteModelManager.getInstance()
+                val sDownloaded = if (source == "en") true
+                else Tasks.await(
+                    modelManager.isModelDownloaded(
+                        TranslateRemoteModel.Builder(source).build()
+                    )
+                )
+                val tDownloaded = if (target == "en") true
+                else Tasks.await(
+                    modelManager.isModelDownloaded(
+                        TranslateRemoteModel.Builder(target).build()
+                    )
+                )
+                return@withContext sDownloaded && tDownloaded
+            } catch (e: Exception) {
+                logError(e)
+                return@withContext false
+            }
         }
-    }
 
-    suspend fun prepareModel(from: String, to: String, downloadIfNeeded: Boolean = true): Translator? {
+    suspend fun prepareModel(
+        from: String,
+        to: String,
+        downloadIfNeeded: Boolean = true
+    ): Translator? {
         try {
             if (translator != null && currentFrom == from && currentTo == to) {
                 return translator
@@ -54,8 +63,10 @@ class TranslationManager {
 
             releaseOffline()
 
-            val sourceTag = TranslateLanguage.fromLanguageTag(from) ?: throw ErrorLoadingException("Language $from doesn't exist")
-            val targetTag = TranslateLanguage.fromLanguageTag(to) ?: throw ErrorLoadingException("Language $to doesn't exist")
+            val sourceTag = TranslateLanguage.fromLanguageTag(from)
+                ?: throw ErrorLoadingException("Language $from doesn't exist")
+            val targetTag = TranslateLanguage.fromLanguageTag(to)
+                ?: throw ErrorLoadingException("Language $to doesn't exist")
 
             val options = TranslatorOptions.Builder()
                 .setSourceLanguage(sourceTag)
@@ -107,7 +118,7 @@ class TranslationManager {
         val client = prepareModel(from, to) ?: throw Exception("Offline model not available")
         return textList.mapIndexed { index, text ->
             if (!TranslationsUtils.isTranslatable(text, false)) return@mapIndexed text
-            
+
             progress(index + 1, textList.size)
             try {
                 Tasks.await(client.translate(TranslationsUtils.sanitize(text)))

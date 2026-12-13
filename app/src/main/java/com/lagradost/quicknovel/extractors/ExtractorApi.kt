@@ -37,7 +37,7 @@ abstract class ExtractorApi {
     companion object {
         private val extractors: List<ExtractorApi> = listOf(LibgenLi())
 
-        fun removePrefixHttp(url : String) : String {
+        fun removePrefixHttp(url: String): String {
             return url.removePrefix("https://").removePrefix("http://")
         }
 
@@ -48,6 +48,7 @@ abstract class ExtractorApi {
                     is DownloadLink -> {
                         listOf(link)
                     }
+
                     is DownloadExtractLink -> {
                         if (depth <= 0) {
                             return@amap emptyList()
@@ -58,6 +59,7 @@ abstract class ExtractorApi {
 
                         extract(newLinks, depth - 1)
                     }
+
                     else -> {
                         emptyList()
                     }

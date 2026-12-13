@@ -11,7 +11,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
 class QuickStreamResumeTest {
-    @get:Rule val temp = TemporaryFolder()
+    @get:Rule
+    val temp = TemporaryFolder()
 
     private val meta = QuickStreamMetaData("A. Writer", "The Glass Harbor", "Test Source")
     private val source = "https://example.com/novel/glass-harbor"
@@ -20,17 +21,22 @@ class QuickStreamResumeTest {
         QuickStreamData(
             meta,
             "https://example.com/cover.jpg",
-            (1..count).map { ChapterData("Chapter $it", "https://example.com/chapter/$it") }.toMutableList(),
+            (1..count).map { ChapterData("Chapter $it", "https://example.com/chapter/$it") }
+                .toMutableList(),
             source,
         )
 
     @Test
     fun savedChapterListsSurviveNewCacheInstancesAndPreserveRawMetadata() {
         val directory = temp.newFolder()
-        val saved = snapshot().also { it.data[0] = it.data[0].copy(name = "The Sailor&#39;s Compass") }
+        val saved =
+            snapshot().also { it.data[0] = it.data[0].copy(name = "The Sailor&#39;s Compass") }
         FileQuickStreamCache(directory).save(saved)
         assertEquals(saved, FileQuickStreamCache(directory).load(meta, source))
-        assertEquals("The Sailor&#39;s Compass", FileQuickStreamCache(directory).load(meta, source)!!.data[0].name)
+        assertEquals(
+            "The Sailor&#39;s Compass",
+            FileQuickStreamCache(directory).load(meta, source)!!.data[0].name
+        )
         assertEquals(1, directory.listFiles()!!.size)
         assertTrue(directory.listFiles()!!.single().name.matches(Regex("[a-f0-9]{64}\\.json")))
     }
@@ -39,7 +45,8 @@ class QuickStreamResumeTest {
     fun olderTemporaryMetadataIsMigratedAndStillWorksAfterTheTemporaryFileIsGone() {
         val directory = temp.newFolder()
         val legacy = temp.newFile()
-        val json = DataStore.mapper.valueToTree<com.fasterxml.jackson.databind.node.ObjectNode>(snapshot())
+        val json =
+            DataStore.mapper.valueToTree<com.fasterxml.jackson.databind.node.ObjectNode>(snapshot())
         json.remove("sourceUrl")
         legacy.writeText(json.toString())
         val migrated = FileQuickStreamCache(directory).load(meta, source, legacy)
@@ -56,15 +63,15 @@ class QuickStreamResumeTest {
         cache.save(snapshot())
         val file = directory.listFiles()!!.single()
         for (invalid in
-            listOf(
-                "",
-                "{",
-                "{}",
-                DataStore.mapper.writeValueAsString(snapshot(0)),
-                DataStore.mapper.writeValueAsString(
-                    snapshot().copy(data = mutableListOf(ChapterData("Missing link", "")))
-                ),
-            )) {
+        listOf(
+            "",
+            "{",
+            "{}",
+            DataStore.mapper.writeValueAsString(snapshot(0)),
+            DataStore.mapper.writeValueAsString(
+                snapshot().copy(data = mutableListOf(ChapterData("Missing link", "")))
+            ),
+        )) {
             file.writeText(invalid)
             assertNull(cache.load(meta, source))
         }
@@ -88,15 +95,16 @@ class QuickStreamResumeTest {
         val cache = FileQuickStreamCache(directory)
         cache.save(snapshot())
         for (invalid in
-            listOf(
-                snapshot(0),
-                snapshot().copy(sourceUrl = null),
-                snapshot().copy(data = mutableListOf(ChapterData("Missing link", " "))),
-            )) {
+        listOf(
+            snapshot(0),
+            snapshot().copy(sourceUrl = null),
+            snapshot().copy(data = mutableListOf(ChapterData("Missing link", " "))),
+        )) {
             try {
                 cache.save(invalid)
                 fail("Invalid snapshot was saved")
-            } catch (_: IllegalArgumentException) {}
+            } catch (_: IllegalArgumentException) {
+            }
             assertEquals(snapshot(), cache.load(meta, source))
         }
         assertTrue(directory.listFiles()!!.none { it.name.endsWith(".tmp") })
@@ -105,13 +113,15 @@ class QuickStreamResumeTest {
     @Test
     fun migrationStorageFailureDoesNotPreventReadingValidLegacyMetadata() {
         val legacy =
-            temp.newFile().apply { writeText(DataStore.mapper.writeValueAsString(snapshot().copy(sourceUrl = null))) }
+            temp.newFile()
+                .apply { writeText(DataStore.mapper.writeValueAsString(snapshot().copy(sourceUrl = null))) }
         val blockedDirectory = temp.newFile()
         assertEquals(snapshot(), FileQuickStreamCache(blockedDirectory).load(meta, source, legacy))
         try {
             FileQuickStreamCache(blockedDirectory).save(snapshot())
             fail("Storage failure should be reported")
-        } catch (_: IOException) {}
+        } catch (_: IOException) {
+        }
     }
 
     @Test
@@ -190,7 +200,8 @@ class QuickStreamResumeTest {
                 },
             )
             fail("Online failure should reach the caller")
-        } catch (_: IOException) {}
+        } catch (_: IOException) {
+        }
         assertEquals(listOf("local", "online"), events)
     }
 
@@ -198,7 +209,10 @@ class QuickStreamResumeTest {
     fun aSuspendedLocalOpenDoesNotStartAnUnnecessaryFallbackRequest() = runBlocking {
         val finishOpen = CompletableDeferred<Boolean>()
         val resume = async {
-            resumeHistoryStream({ snapshot() }, { finishOpen.await() }, { fail("Local open is still in progress") })
+            resumeHistoryStream(
+                { snapshot() },
+                { finishOpen.await() },
+                { fail("Local open is still in progress") })
         }
         yield()
         assertFalse(resume.isCompleted)
@@ -209,7 +223,8 @@ class QuickStreamResumeTest {
     @Test
     fun refreshedNewChaptersAppendWithoutChangingExistingChapterIndicesOrObjects() {
         val saved = snapshot()
-        val fresh = snapshot(4).also { it.data[0] = it.data[0].copy(name = "Updated remote heading") }
+        val fresh =
+            snapshot(4).also { it.data[0] = it.data[0].copy(name = "Updated remote heading") }
         val merged = appendRefreshedChapters(saved, fresh)!!
         assertEquals(4, merged.data.size)
         assertEquals(2, saved.data.size)
@@ -233,7 +248,12 @@ class QuickStreamResumeTest {
         val reordered = snapshot(3).also { java.util.Collections.swap(it.data, 0, 1) }
         val inserted = snapshot(3).also { it.data.add(0, ChapterData("Prologue", "/prologue")) }
         val replaced = snapshot(3).also { it.data[1] = it.data[1].copy(url = "/replacement") }
-        for (fresh in listOf(reordered, inserted, replaced)) assertNull(appendRefreshedChapters(saved, fresh))
+        for (fresh in listOf(reordered, inserted, replaced)) assertNull(
+            appendRefreshedChapters(
+                saved,
+                fresh
+            )
+        )
         assertEquals(snapshot(), saved)
     }
 
@@ -242,13 +262,13 @@ class QuickStreamResumeTest {
         val saved = snapshot()
         val fresh = snapshot(3)
         for (other in
-            listOf(
-                fresh.copy(sourceUrl = "$source-other"),
-                fresh.copy(meta = meta.copy(apiName = "Other Source")),
-                fresh.copy(meta = meta.copy(name = "Different Book")),
-                fresh.copy(meta = meta.copy(author = "Different Author")),
-                fresh.copy(data = (fresh.data + ChapterData("Invalid", "")).toMutableList()),
-            )) {
+        listOf(
+            fresh.copy(sourceUrl = "$source-other"),
+            fresh.copy(meta = meta.copy(apiName = "Other Source")),
+            fresh.copy(meta = meta.copy(name = "Different Book")),
+            fresh.copy(meta = meta.copy(author = "Different Author")),
+            fresh.copy(data = (fresh.data + ChapterData("Invalid", "")).toMutableList()),
+        )) {
             assertNull(appendRefreshedChapters(saved, other))
         }
     }

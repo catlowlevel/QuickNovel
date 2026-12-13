@@ -21,7 +21,10 @@ import com.lagradost.quicknovel.util.countWords
 import java.text.NumberFormat
 
 /** Confirmation and recovery stay modal; generation progress belongs to the reader overlay. */
-class ReaderSummaryDialog(private val activity: AppCompatActivity, private val controller: AiSummaryController) {
+class ReaderSummaryDialog(
+    private val activity: AppCompatActivity,
+    private val controller: AiSummaryController
+) {
     private var dialog: AlertDialog? = null
     private var contentHost: FrameLayout? = null
     private var keyPicker: AlertDialog? = null
@@ -75,10 +78,10 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
     fun render(state: AiSummaryState) {
         if (
             state == AiSummaryState.Closed ||
-                state is AiSummaryState.Running ||
-                state is AiSummaryState.Ready ||
-                state is AiSummaryState.Waiting ||
-                state is AiSummaryState.Finished
+            state is AiSummaryState.Running ||
+            state is AiSummaryState.Ready ||
+            state is AiSummaryState.Waiting ||
+            state is AiSummaryState.Finished
         ) {
             dismissDialog()
             return
@@ -112,7 +115,13 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                 orientation = LinearLayout.VERTICAL
                 setPadding(inset, (16 * density).toInt(), inset, (16 * density).toInt())
             }
-        fun text(value: CharSequence, prominent: Boolean = false, secondary: Boolean = false, lines: Int = Int.MAX_VALUE) {
+
+        fun text(
+            value: CharSequence,
+            prominent: Boolean = false,
+            secondary: Boolean = false,
+            lines: Int = Int.MAX_VALUE
+        ) {
             val label =
                 TextView(activity).apply {
                     this.text = value
@@ -124,14 +133,19 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                 }
             content.addView(
                 label,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                     .apply { if (content.childCount > 0) topMargin = (12 * density).toInt() },
             )
         }
+
         fun words(value: CharSequence): String {
             val count = countWords(value)
             return activity.resources.getQuantityString(R.plurals.word_count, count, count)
         }
+
         fun continuousToggle(enabled: Boolean) {
             if (!controller.canContinue) return
             content.addView(
@@ -143,6 +157,7 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                 }
             )
         }
+
         fun button(which: Int, title: Int?, action: () -> Unit = {}) {
             current.getButton(which).apply {
                 isVisible = title != null
@@ -165,7 +180,10 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                 val name = plan.profileName.trim().ifBlank { plan.provider.displayName }
                 text(plan.chapter.title, prominent = true, lines = 2)
                 text(
-                    activity.getString(R.string.ai_summary_saved_configuration, "$name · ${plan.config.model}"),
+                    activity.getString(
+                        R.string.ai_summary_saved_configuration,
+                        "$name · ${plan.config.model}"
+                    ),
                     secondary = true,
                     lines = 3,
                 )
@@ -177,8 +195,15 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                     ),
                     secondary = true,
                 )
-                if (saved.output.truncated) text(activity.getString(R.string.ai_summary_truncated), secondary = true)
-                text(activity.getString(R.string.ai_summary_preview), prominent = true, secondary = true)
+                if (saved.output.truncated) text(
+                    activity.getString(R.string.ai_summary_truncated),
+                    secondary = true
+                )
+                text(
+                    activity.getString(R.string.ai_summary_preview),
+                    prominent = true,
+                    secondary = true
+                )
                 text(rendered, secondary = true, lines = 4)
                 continuousToggle(state.continuous)
                 button(
@@ -186,11 +211,17 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                     if (state.continuous) R.string.ai_summary_continue else R.string.ai_summary_reuse,
                     controller::reuse,
                 )
-                button(AlertDialog.BUTTON_NEUTRAL, R.string.ai_summary_regenerate, controller::regenerate)
+                button(
+                    AlertDialog.BUTTON_NEUTRAL,
+                    R.string.ai_summary_regenerate,
+                    controller::regenerate
+                )
             }
+
             is AiSummaryState.Confirm -> {
                 val plan = state.plan
-                val host = aiApiBaseUrlOrNull(plan.config.baseUrl.ifEmpty { plan.provider.apiUrl })!!.host
+                val host =
+                    aiApiBaseUrlOrNull(plan.config.baseUrl.ifEmpty { plan.provider.apiUrl })!!.host
                 val defaultHost = aiApiBaseUrlOrNull(plan.provider.apiUrl)!!.host
                 val name = plan.profileName.trim().ifBlank { plan.provider.displayName }
                 content.addView(
@@ -201,7 +232,8 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                                     R.plurals.ai_summary_continuous_estimate,
                                     state.loadedCount,
                                     state.loadedCount,
-                                    NumberFormat.getIntegerInstance().format(state.knownInputTokens),
+                                    NumberFormat.getIntegerInstance()
+                                        .format(state.knownInputTokens),
                                 )
                             else
                                 activity.getString(
@@ -241,26 +273,35 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                     controller::generate,
                 )
             }
+
             is AiSummaryState.Running,
             is AiSummaryState.Ready,
             is AiSummaryState.Waiting,
             is AiSummaryState.Finished -> Unit
+
             is AiSummaryState.Failed -> {
                 text(state.chapter.title)
-                if (state.continuous) text(activity.getString(R.string.ai_summary_continuous_stopped), secondary = true)
+                if (state.continuous) text(
+                    activity.getString(R.string.ai_summary_continuous_stopped),
+                    secondary = true
+                )
                 text(activity.getString(state.reason.messageRes()))
                 if (controller.savedKeys.isNotEmpty())
                     content.addView(
-                        MaterialButton(activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+                        MaterialButton(
+                            activity,
+                            null,
+                            com.google.android.material.R.attr.materialButtonOutlinedStyle
+                        )
                             .apply {
                                 setText(R.string.ai_summary_choose_profile)
                                 isAllCaps = false
                                 setOnClickListener { chooseKey() }
                             },
                         LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                            )
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        )
                             .apply { topMargin = (12 * density).toInt() },
                     )
                 button(AlertDialog.BUTTON_POSITIVE, R.string.ai_summary_retry, controller::retry)
@@ -269,18 +310,22 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
                     activity.startActivity(Intent(activity, AiSettingsActivity::class.java))
                 }
             }
+
             AiSummaryState.Closed -> Unit
         }
         val scroll =
             object : ScrollView(activity) {
-                    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                        val limit = (resources.displayMetrics.heightPixels * .65f).toInt()
-                        val available =
-                            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) limit
-                            else minOf(limit, MeasureSpec.getSize(heightMeasureSpec))
-                        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST))
-                    }
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val limit = (resources.displayMetrics.heightPixels * .65f).toInt()
+                    val available =
+                        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) limit
+                        else minOf(limit, MeasureSpec.getSize(heightMeasureSpec))
+                    super.onMeasure(
+                        widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST)
+                    )
                 }
+            }
                 .apply {
                     addView(content)
                     isFillViewport = false
@@ -289,7 +334,10 @@ class ReaderSummaryDialog(private val activity: AppCompatActivity, private val c
         host.removeAllViews()
         host.addView(
             scroll,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ),
         )
     }
 }

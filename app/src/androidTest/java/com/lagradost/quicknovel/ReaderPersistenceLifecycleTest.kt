@@ -26,11 +26,19 @@ class ReaderPersistenceLifecycleTest {
     private fun epub(title: String) = EpubBook().apply {
         metadata.addTitle(title)
         metadata.addIdentifier(Identifier("UUID", title))
-        repeat(6) { index -> addSection("Chapter ${index + 1}", Resource("chapter${index + 1}.xhtml")) }
+        repeat(6) { index ->
+            addSection(
+                "Chapter ${index + 1}",
+                Resource("chapter${index + 1}.xhtml")
+            )
+        }
     }
 
     private fun model(store: ViewModelStore) =
-        ViewModelProvider(store, ViewModelProvider.NewInstanceFactory())[ReadActivityViewModel::class.java]
+        ViewModelProvider(
+            store,
+            ViewModelProvider.NewInstanceFactory()
+        )[ReadActivityViewModel::class.java]
 
     @Test
     fun clearingTheActualViewModelPersistsTheLastBackgroundNarrationPositionAfterScopeCancellation() {
@@ -46,13 +54,23 @@ class ReaderPersistenceLifecycleTest {
                     reader.leftApp()
                     assertTrue(reader.followBackgroundNarration(ScrollIndex(2, 0, 10)))
                     reader.leftApp() // Make chapter three the previously persisted position.
-                    assertEquals(2, activity.getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId())?.chapter)
+                    assertEquals(
+                        2,
+                        activity.getKey<ReaderBookmark>(
+                            EPUB_READER_BOOKMARK,
+                            book.playbackId()
+                        )?.chapter
+                    )
                     reader.rememberNarrationPosition(ReaderBookmark(4, book.chapterId(4), 120))
                     reader.resumedApp()
                     // The chapter above the spoken sentence remains at the top of the viewport.
                     val oldViewport = TextVisualLine(10, 20, 2, 0, 100, 120)
-                    reader.onScroll(ScrollVisibilityIndex(oldViewport, oldViewport, oldViewport,
-                        oldViewport, oldViewport, oldViewport))
+                    reader.onScroll(
+                        ScrollVisibilityIndex(
+                            oldViewport, oldViewport, oldViewport,
+                            oldViewport, oldViewport, oldViewport
+                        )
+                    )
                     reader.viewModelScope.cancel()
                     store.clear() // ViewModel.onCleared must flush without launching another coroutine.
                     assertEquals(
@@ -60,12 +78,17 @@ class ReaderPersistenceLifecycleTest {
                         activity.getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId()),
                     )
                     assertEquals(4, activity.getKey<Int>(EPUB_CURRENT_POSITION, title))
-                    assertEquals("Chapter 5", activity.getKey<String>(EPUB_CURRENT_POSITION_CHAPTER, title))
+                    assertEquals(
+                        "Chapter 5",
+                        activity.getKey<String>(EPUB_CURRENT_POSITION_CHAPTER, title)
+                    )
                 } finally {
                     store.clear()
                     val editor = prefs.edit()
-                    prefs.all.keys.filter { it.contains(title) || it.endsWith("/${book.playbackId()}") ||
-                        it.endsWith("/${book.id}") }.forEach(editor::remove)
+                    prefs.all.keys.filter {
+                        it.contains(title) || it.endsWith("/${book.playbackId()}") ||
+                                it.endsWith("/${book.id}")
+                    }.forEach(editor::remove)
                     editor.apply()
                 }
             }
@@ -86,16 +109,24 @@ class ReaderPersistenceLifecycleTest {
                     reader.rememberNarrationPosition(ReaderBookmark(4, book.chapterId(4), 120))
                     reader.onReaderNavigation()
                     val manualPosition = TextVisualLine(25, 35, 3, 0, 100, 120)
-                    reader.onScroll(ScrollVisibilityIndex(manualPosition, manualPosition, manualPosition,
-                        manualPosition, manualPosition, manualPosition))
+                    reader.onScroll(
+                        ScrollVisibilityIndex(
+                            manualPosition, manualPosition, manualPosition,
+                            manualPosition, manualPosition, manualPosition
+                        )
+                    )
                     reader.leftApp()
-                    assertEquals(ReaderBookmark(3, book.chapterId(3), 25),
-                        activity.getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId()))
+                    assertEquals(
+                        ReaderBookmark(3, book.chapterId(3), 25),
+                        activity.getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId())
+                    )
                 } finally {
                     store.clear()
                     val editor = prefs.edit()
-                    prefs.all.keys.filter { it.contains(title) || it.endsWith("/${book.playbackId()}") ||
-                        it.endsWith("/${book.id}") }.forEach(editor::remove)
+                    prefs.all.keys.filter {
+                        it.contains(title) || it.endsWith("/${book.playbackId()}") ||
+                                it.endsWith("/${book.id}")
+                    }.forEach(editor::remove)
                     editor.apply()
                 }
             }
@@ -113,7 +144,8 @@ class ReaderPersistenceLifecycleTest {
                 val bookId = epubPlaybackBookKey(data)
                 val store = ViewModelStore()
                 val nextStore = ViewModelStore()
-                val rules = listOf(TTSWordOverride(find = "Li", replacement = "Lee", enabled = false))
+                val rules =
+                    listOf(TTSWordOverride(find = "Li", replacement = "Lee", enabled = false))
                 try {
                     activity.setKey(oldKey, TTSWordOverrides(rules))
                     val original = model(store)
@@ -126,7 +158,8 @@ class ReaderPersistenceLifecycleTest {
                 } finally {
                     store.clear()
                     nextStore.clear()
-                    activity.getSharedPrefs().edit().remove(oldKey).remove(ttsLocalOverrideKey(bookId)).apply()
+                    activity.getSharedPrefs().edit().remove(oldKey)
+                        .remove(ttsLocalOverrideKey(bookId)).apply()
                 }
             }
         }

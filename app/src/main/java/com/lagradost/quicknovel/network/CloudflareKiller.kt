@@ -69,7 +69,11 @@ class CloudflareKiller : Interceptor {
             if (!initialCookies.isEmpty()) {
                 runCatching {
                     val response = proceed(cleanRequest, initialCookies, initialHeaders)
-                    if (!looksLikeCloudflareChallenge(response, selectorToWait)) return@runBlocking response
+                    if (!looksLikeCloudflareChallenge(
+                            response,
+                            selectorToWait
+                        )
+                    ) return@runBlocking response
                     response.close()
                 }
                 clearCookiesForHost(request.url)
@@ -80,7 +84,10 @@ class CloudflareKiller : Interceptor {
         }
     }
 
-    private fun looksLikeCloudflareChallenge(response: Response, selectorToWait: String? = null): Boolean {
+    private fun looksLikeCloudflareChallenge(
+        response: Response,
+        selectorToWait: String? = null
+    ): Boolean {
         val hasCloudflareHeaders =
             response.header("cf-ray") != null ||
                     response.header("server")?.contains("cloudflare", ignoreCase = true) == true
@@ -135,7 +142,11 @@ class CloudflareKiller : Interceptor {
         //Add each header
         if (headersMap.isNotEmpty()) {
             headersMap.forEach { (k, v) ->
-                if (!k.equals("Host", ignoreCase = true) && !k.equals("Cookie", ignoreCase = true)) {
+                if (!k.equals("Host", ignoreCase = true) && !k.equals(
+                        "Cookie",
+                        ignoreCase = true
+                    )
+                ) {
                     builder.add(k, v)
                 }
             }

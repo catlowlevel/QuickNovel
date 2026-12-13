@@ -16,11 +16,13 @@ internal data class TTSCenteringViewport(
     private fun clearRegions(): List<TTSVerticalBounds> {
         if (bounds.height == 0) return emptyList()
         val blocked = obstruction
-        if (blocked == null || blocked.bottom <= bounds.top || blocked.top >= bounds.bottom) return listOf(bounds)
+        if (blocked == null || blocked.bottom <= bounds.top || blocked.top >= bounds.bottom) return listOf(
+            bounds
+        )
         return listOf(
-                TTSVerticalBounds(bounds.top, blocked.top.coerceIn(bounds.top, bounds.bottom)),
-                TTSVerticalBounds(blocked.bottom.coerceIn(bounds.top, bounds.bottom), bounds.bottom),
-            )
+            TTSVerticalBounds(bounds.top, blocked.top.coerceIn(bounds.top, bounds.bottom)),
+            TTSVerticalBounds(blocked.bottom.coerceIn(bounds.top, bounds.bottom), bounds.bottom),
+        )
             .filter { it.height > 0 }
     }
 
@@ -32,7 +34,7 @@ internal data class TTSCenteringViewport(
                 .filter { it.height >= height }
                 .map { desiredTop.coerceIn(it.top.toDouble(), (it.bottom - height).toDouble()) }
         return positions.minByOrNull { kotlin.math.abs(it - desiredTop) }
-            // An oversized sentence must keep its beginning visible.
+        // An oversized sentence must keep its beginning visible.
             ?: regions.maxByOrNull { it.height }?.top?.toDouble()
     }
 
@@ -40,24 +42,33 @@ internal data class TTSCenteringViewport(
     fun edgeSpaceWithin(reader: TTSVerticalBounds): Pair<Int, Int> {
         val centers = clearRegions().map { screenCenter.coerceIn(it.top, it.bottom) }
         if (centers.isEmpty()) return 0 to 0
-        return (centers.max() - reader.top).coerceAtLeast(0) to (reader.bottom - centers.min()).coerceAtLeast(0)
+        return (centers.max() - reader.top).coerceAtLeast(0) to (reader.bottom - centers.min()).coerceAtLeast(
+            0
+        )
     }
 }
 
-internal data class TTSCenteringTarget(val paragraph: TTSVerticalBounds, val sentence: TTSVerticalBounds) {
+internal data class TTSCenteringTarget(
+    val paragraph: TTSVerticalBounds,
+    val sentence: TTSVerticalBounds
+) {
     fun scrollBy(viewport: TTSCenteringViewport): Int {
         // Center the paragraph independently of floating controls. Only the spoken
         // sentence needs to be clear; other lines may remain behind the panel.
         val focus = if (paragraph.height <= viewport.bounds.height) paragraph else sentence
         val targetTop = viewport.copy(obstruction = null).focusTop(focus.height) ?: return 0
         val centeredDelta = focus.top - targetTop
-        val sentenceTop = viewport.focusTop(sentence.height, sentence.top - centeredDelta) ?: return 0
+        val sentenceTop =
+            viewport.focusTop(sentence.height, sentence.top - centeredDelta) ?: return 0
         return (sentence.top - sentenceTop).roundToInt()
     }
 }
 
 /** Select by chapter and overlapping character ranges, never by a visible row's position. */
-internal fun ttsCenteringTarget(lines: List<TextVisualLine>, sentence: TTSHelper.TTSLine): TTSCenteringTarget? {
+internal fun ttsCenteringTarget(
+    lines: List<TextVisualLine>,
+    sentence: TTSHelper.TTSLine
+): TTSCenteringTarget? {
     val spoken =
         lines.filter {
             it.index == sentence.index && it.endChar > sentence.startChar && it.startChar < sentence.endChar

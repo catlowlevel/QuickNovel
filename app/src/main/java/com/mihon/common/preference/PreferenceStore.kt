@@ -12,7 +12,10 @@ interface PreferenceStore {
 
     fun getBoolean(key: String, defaultValue: Boolean = false): PreferenceData<Boolean>
 
-    fun getStringSet(key: String, defaultValue: Set<String> = emptySet()): PreferenceData<Set<String>>
+    fun getStringSet(
+        key: String,
+        defaultValue: Set<String> = emptySet()
+    ): PreferenceData<Set<String>>
 
     fun <T> getObjectFromString(
         key: String,

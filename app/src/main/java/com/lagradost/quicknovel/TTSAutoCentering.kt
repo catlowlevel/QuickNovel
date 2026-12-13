@@ -171,9 +171,9 @@ internal class TTSAutoCentering(
                     val position =
                         items().indexOfFirst {
                             it is TextSpan &&
-                                it.index == line.index &&
-                                it.start < line.endChar &&
-                                it.end > line.startChar
+                                    it.index == line.index &&
+                                    it.start < line.endChar &&
+                                    it.end > line.startChar
                         }
                     if (position < 0) return
                     val holder = reader.findViewHolderForAdapterPosition(position)
@@ -196,7 +196,12 @@ internal class TTSAutoCentering(
                                 ) {
                                     if (requestGeneration != generation || !enabled() || !request.canRun) return
                                     val delta = scrollDelta(line, targetPosition) ?: return
-                                    if (abs(delta) > 2) action.update(0, delta, 250, DecelerateInterpolator())
+                                    if (abs(delta) > 2) action.update(
+                                        0,
+                                        delta,
+                                        250,
+                                        DecelerateInterpolator()
+                                    )
                                 }
                             }
                         scroller.targetPosition = position
@@ -210,7 +215,12 @@ internal class TTSAutoCentering(
     }
 
     private fun scrollDelta(line: TTSHelper.TTSLine, position: Int): Int? {
-        val lines = adapter.getLines(ScrollVisibilityItem(position, reader.findViewHolderForAdapterPosition(position)))
+        val lines = adapter.getLines(
+            ScrollVisibilityItem(
+                position,
+                reader.findViewHolderForAdapterPosition(position)
+            )
+        )
         return ttsCenteringTarget(lines, line)?.scrollBy(viewport())
     }
 }

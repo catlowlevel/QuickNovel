@@ -50,7 +50,7 @@ object BdBooksPovider : MainAPI() {
             val a = book.selectFirst("a.book-title") ?: return@mapNotNull null
             val title = a.text()
             val url = a.attr("href")
-            newSearchResponse(title, url){
+            newSearchResponse(title, url) {
                 posterUrl = book.selectFirst("img")?.attr("src")
             }
         }
@@ -74,7 +74,7 @@ object BdBooksPovider : MainAPI() {
 
         val chaptersUrl = "${url.removeSuffix("/")}/read/#chapter-1"
         val chaptersDoc = app.get(chaptersUrl)
-        val chapters = chaptersDoc.document.select("nav#contents > ol > li").mapNotNull { ch->
+        val chapters = chaptersDoc.document.select("nav#contents > ol > li").mapNotNull { ch ->
             val button = ch.selectFirst("button") ?: return@mapNotNull null
             val title = button.ownText()
             newChapterData(title, chaptersUrl.replace("chapter-1", button.attr("value")))
@@ -83,7 +83,8 @@ object BdBooksPovider : MainAPI() {
         return newStreamResponse(title, url, chapters) {
             this.posterUrl = document.selectFirst("div.bk-cover img")?.attr("src")
             this.author = document.selectFirst("p.bkp-byline a")?.text()
-            this.tags = document.select("dd.bkp-info__subjects").mapNotNull { a->a.text().takeIf { text-> !text.isBlank() } }
+            this.tags = document.select("dd.bkp-info__subjects")
+                .mapNotNull { a -> a.text().takeIf { text -> !text.isBlank() } }
             this.synopsis = document.selectFirst("div.bkp-desc")?.html()
             this.status = ReleaseStatus.Completed
         }
@@ -96,13 +97,15 @@ object BdBooksPovider : MainAPI() {
         val contentEl = document.selectFirst("article#chapter")
             ?: return null
 
-        contentEl.select("script, style, .ads, .share-buttons, .related-posts, .social-share").remove()
+        contentEl.select("script, style, .ads, .share-buttons, .related-posts, .social-share")
+            .remove()
         return contentEl.html()
     }
 
     data class SearchRes(
         val books: List<BookInfo>
     )
+
     data class BookInfo(
         val title: String,
         val cover: String?,

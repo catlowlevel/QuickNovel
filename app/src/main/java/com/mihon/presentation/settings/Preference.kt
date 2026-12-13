@@ -95,6 +95,7 @@ sealed class Preference {
             @Composable
             internal fun internalSubtitleProvider(value: Any?, entries: Map<out Any?, String>) =
                 subtitleProvider(value as T, entries as Map<T, String>)
+
             @Composable
             internal fun InternalIconProvider(key: Any?, value: String) =
                 iconProvider?.invoke(key as T, value)
@@ -125,10 +126,14 @@ sealed class Preference {
             override val onValueChanged: suspend (value: Set<T>) -> Boolean = { true },
         ) : PreferenceItem<Set<T>, Boolean>() {
             internal fun internalSet(value: Set<Any?>) = preference.set(value as Set<T>)
-            internal suspend fun internalOnValueChanged(value: Set<Any?>) = onValueChanged(value as Set<T>)
+            internal suspend fun internalOnValueChanged(value: Set<Any?>) =
+                onValueChanged(value as Set<T>)
 
             @Composable
-            internal fun internalSubtitleProvider(value: Set<Any?>, entries: Map<out Any?, String>) =
+            internal fun internalSubtitleProvider(
+                value: Set<Any?>,
+                entries: Map<out Any?, String>
+            ) =
                 subtitleProvider(value as Set<T>, entries as Map<T, String>)
         }
 

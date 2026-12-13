@@ -8,12 +8,20 @@ enum class AiProvider(val displayName: String, internal val apiUrl: String) {
     CLAUDE("Claude", "https://api.anthropic.com/v1/"),
 }
 
-data class AiProviderConfig(val apiKey: String = "", val model: String = "", val baseUrl: String = "") {
+data class AiProviderConfig(
+    val apiKey: String = "",
+    val model: String = "",
+    val baseUrl: String = ""
+) {
     override fun toString(): String =
         "AiProviderConfig(apiKey=[redacted], model=$model, baseUrl=${if (baseUrl.isBlank()) "[default]" else "[custom]"})"
 }
 
-data class AiKeyProfile(val id: String, val name: String = "", val config: AiProviderConfig = AiProviderConfig())
+data class AiKeyProfile(
+    val id: String,
+    val name: String = "",
+    val config: AiProviderConfig = AiProviderConfig()
+)
 
 data class AiSettings(
     val provider: AiProvider = AiProvider.GEMINI,
@@ -21,7 +29,8 @@ data class AiSettings(
     val selectedProfiles: Map<AiProvider, String> = emptyMap(),
 ) {
     fun keyProfiles(provider: AiProvider = this.provider): List<AiKeyProfile> =
-        profiles[provider]?.takeIf { it.isNotEmpty() } ?: listOf(AiKeyProfile("default-${provider.name}"))
+        profiles[provider]?.takeIf { it.isNotEmpty() }
+            ?: listOf(AiKeyProfile("default-${provider.name}"))
 
     fun profile(provider: AiProvider = this.provider): AiKeyProfile =
         keyProfiles(provider).let { profiles ->
@@ -30,7 +39,8 @@ data class AiSettings(
 
     fun config(provider: AiProvider = this.provider): AiProviderConfig = profile(provider).config
 
-    fun withConfig(config: AiProviderConfig): AiSettings = withProfile(profile().copy(config = config))
+    fun withConfig(config: AiProviderConfig): AiSettings =
+        withProfile(profile().copy(config = config))
 
     fun withProfile(profile: AiKeyProfile): AiSettings =
         copy(
@@ -56,8 +66,10 @@ data class AiSettings(
     fun removeProfile(id: String): AiSettings {
         if (keyProfiles().none { it.id == id }) return this
         val remaining =
-            keyProfiles().filterNot { it.id == id }.ifEmpty { listOf(AiKeyProfile(UUID.randomUUID().toString())) }
-        val selected = profile().id.takeIf { current -> remaining.any { it.id == current } } ?: remaining.first().id
+            keyProfiles().filterNot { it.id == id }
+                .ifEmpty { listOf(AiKeyProfile(UUID.randomUUID().toString())) }
+        val selected = profile().id.takeIf { current -> remaining.any { it.id == current } }
+            ?: remaining.first().id
         return copy(
             profiles = profiles + (provider to remaining),
             selectedProfiles = selectedProfiles + (provider to selected),
@@ -77,7 +89,8 @@ data class AiSettings(
                                         apiKey = config.apiKey.trim(),
                                         baseUrl =
                                             config.baseUrl.trim().let {
-                                                if (it.isEmpty()) "" else aiApiBaseUrlOrNull(it)?.toString() ?: it
+                                                if (it.isEmpty()) "" else aiApiBaseUrlOrNull(it)?.toString()
+                                                    ?: it
                                             },
                                         model =
                                             config.model.trim().let {
@@ -118,7 +131,8 @@ enum class AiFailure {
     SOURCE_CHANGED,
 }
 
-class AiProviderException(val failure: AiFailure, val statusCode: Int? = null) : Exception(failure.name)
+class AiProviderException(val failure: AiFailure, val statusCode: Int? = null) :
+    Exception(failure.name)
 
 interface AiProviderApi {
     suspend fun fetchModels(provider: AiProvider, config: AiProviderConfig): List<AiModel>

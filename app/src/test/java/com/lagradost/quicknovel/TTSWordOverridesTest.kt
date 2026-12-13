@@ -9,7 +9,8 @@ import org.junit.Test
 class TTSWordOverridesTest {
     @Test
     fun literalRulesEscapeRegexCharactersAndReplaceEveryOccurrence() {
-        val engine = TTSOverrideEngine(listOf(TTSWordOverride(find = "C++", replacement = "see plus plus")))
+        val engine =
+            TTSOverrideEngine(listOf(TTSWordOverride(find = "C++", replacement = "see plus plus")))
         assertEquals("see plus plus and see plus plus; CCC", engine.replace("C++ and c++; CCC"))
     }
 
@@ -28,10 +29,16 @@ class TTSWordOverridesTest {
         val rule = TTSWordOverride(find = "\\b(Li)\\b", replacement = "[\$1]", isRegex = true)
         val input = "li Li LI Lily"
         assertEquals("[li] [Li] [LI] Lily", TTSOverrideEngine(listOf(rule)).replace(input))
-        assertEquals("li [Li] LI Lily", TTSOverrideEngine(listOf(rule.copy(caseSensitive = true))).replace(input))
+        assertEquals(
+            "li [Li] LI Lily",
+            TTSOverrideEngine(listOf(rule.copy(caseSensitive = true))).replace(input)
+        )
         // Explicit flags inside a regex can override the checkbox's default.
         val forceIgnoreCase = rule.copy(find = "(?i)\\b(Li)\\b", caseSensitive = true)
-        assertEquals("[li] [Li] [LI] Lily", TTSOverrideEngine(listOf(forceIgnoreCase)).replace(input))
+        assertEquals(
+            "[li] [Li] [LI] Lily",
+            TTSOverrideEngine(listOf(forceIgnoreCase)).replace(input)
+        )
         val forceSensitive = rule.copy(find = "(?-i)\\b(Li)\\b")
         assertEquals("li [Li] LI Lily", TTSOverrideEngine(listOf(forceSensitive)).replace(input))
     }
@@ -39,7 +46,10 @@ class TTSWordOverridesTest {
     @Test
     fun regexCanMatchWholeWordsWithoutChangingPartsOfOtherWords() {
         val rule = TTSWordOverride(find = "\\bLi\\b", replacement = "Lee", isRegex = true)
-        assertEquals("Lee met Lily and Lee.", TTSOverrideEngine(listOf(rule)).replace("Li met Lily and li."))
+        assertEquals(
+            "Lee met Lily and Lee.",
+            TTSOverrideEngine(listOf(rule)).replace("Li met Lily and li.")
+        )
         // Literal mode must never interpret the same text as a word-boundary pattern.
         assertEquals("Li", TTSOverrideEngine(listOf(rule.copy(isRegex = false))).replace("Li"))
     }
@@ -53,7 +63,8 @@ class TTSWordOverridesTest {
 
     @Test
     fun regexReplacementCanReorderNumberedGroupsForEveryMatch() {
-        val rule = TTSWordOverride(find = "(\\w+)\\s+(\\w+)", replacement = "\$2 \$1", isRegex = true)
+        val rule =
+            TTSWordOverride(find = "(\\w+)\\s+(\\w+)", replacement = "\$2 \$1", isRegex = true)
         assertNull(rule.validationError())
         assertEquals("Wei Li, Yu Han.", TTSOverrideEngine(listOf(rule)).replace("Li Wei, Han Yu."))
     }
@@ -72,7 +83,8 @@ class TTSWordOverridesTest {
 
     @Test
     fun nestedCapturesCountButNonCapturingGroupsDoNot() {
-        val rule = TTSWordOverride(find = "(?:Mr )?((Li) Wei)", replacement = "\$2: \$1", isRegex = true)
+        val rule =
+            TTSWordOverride(find = "(?:Mr )?((Li) Wei)", replacement = "\$2: \$1", isRegex = true)
         assertEquals("Li: Li Wei", TTSOverrideEngine(listOf(rule)).replace("Mr Li Wei"))
     }
 
@@ -120,13 +132,19 @@ class TTSWordOverridesTest {
         val second = TTSWordOverride(find = "Lee", replacement = "Lay")
         assertEquals("Lay", TTSOverrideEngine(listOf(first, second)).replace("Li"))
         assertEquals("Lee", TTSOverrideEngine(listOf(second, first)).replace("Li"))
-        assertEquals("Li", TTSOverrideEngine(listOf(first.copy(enabled = false), second)).replace("Li"))
+        assertEquals(
+            "Li",
+            TTSOverrideEngine(listOf(first.copy(enabled = false), second)).replace("Li")
+        )
     }
 
     @Test
     fun emptyFindAndMalformedRegexAreRejectedButLiteralBracketsAreValid() {
         assertEquals(TTSWordOverride.Error.EmptyFind, TTSWordOverride().validationError())
-        assertEquals(TTSWordOverride.Error.InvalidRegex, TTSWordOverride(find = "[", isRegex = true).validationError())
+        assertEquals(
+            TTSWordOverride.Error.InvalidRegex,
+            TTSWordOverride(find = "[", isRegex = true).validationError()
+        )
         assertNull(TTSWordOverride(find = "[").validationError())
         // Spaces can intentionally be matched for speech cleanup.
         assertNull(TTSWordOverride(find = " ").validationError())
@@ -161,7 +179,14 @@ class TTSWordOverridesTest {
     fun speechReplacementsPreserveOriginalChapterAndCharacterPositions() {
         val original = TTSHelper.TTSLine("Li spoke.", 200, 209, 4)
         val engine =
-            TTSOverrideEngine(listOf(TTSWordOverride(find = "Li", replacement = "a much longer pronunciation")))
+            TTSOverrideEngine(
+                listOf(
+                    TTSWordOverride(
+                        find = "Li",
+                        replacement = "a much longer pronunciation"
+                    )
+                )
+            )
         val spoken = engine.prepare(original)!!
         assertEquals("a much longer pronunciation spoke.", spoken.speakOutMsg)
         assertEquals(original.startChar, spoken.startChar)
@@ -216,7 +241,12 @@ class TTSWordOverridesTest {
         val saved =
             TTSWordOverrides(
                 listOf(
-                    TTSWordOverride(find = "\\bLi\\b", replacement = "Lee", isRegex = true, caseSensitive = true),
+                    TTSWordOverride(
+                        find = "\\bLi\\b",
+                        replacement = "Lee",
+                        isRegex = true,
+                        caseSensitive = true
+                    ),
                     TTSWordOverride(find = "\"old\"", replacement = "\$1\\new\n", enabled = false),
                 )
             )

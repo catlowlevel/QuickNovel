@@ -18,7 +18,7 @@ fun ColorPreferenceWidget(
     title: String,
     subtitle: String? = null,
     icon: Painter? = null,
-    color : Color,
+    color: Color,
     onValueChange: (Color) -> Unit,
 ) {
     var isDialogShown by remember { mutableStateOf(false) }

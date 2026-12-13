@@ -201,7 +201,8 @@ sealed class AndroidPreference<T>(
     ) : AndroidPreference<T>(preferences, keyFlow, key, defaultValue) {
         override fun read(preferences: SharedPreferences, key: String, defaultValue: T): T {
             return try {
-                if (preferences.contains(key)) preferences.getInt(key, 0).let(deserializer) else defaultValue
+                if (preferences.contains(key)) preferences.getInt(key, 0)
+                    .let(deserializer) else defaultValue
             } catch (e: Exception) {
                 defaultValue
             }
@@ -220,9 +221,14 @@ sealed class AndroidPreference<T>(
         private val serializer: (T) -> String,
         private val deserializer: (String) -> T?,
     ) : AndroidPreference<Set<T>>(preferences, keyFlow, key, defaultValue) {
-        override fun read(preferences: SharedPreferences, key: String, defaultValue: Set<T>): Set<T> {
+        override fun read(
+            preferences: SharedPreferences,
+            key: String,
+            defaultValue: Set<T>
+        ): Set<T> {
             return try {
-                preferences.getStringSet(key, null)?.mapNotNull(deserializer)?.toSet() ?: defaultValue
+                preferences.getStringSet(key, null)?.mapNotNull(deserializer)?.toSet()
+                    ?: defaultValue
             } catch (_: Exception) {
                 defaultValue
             }

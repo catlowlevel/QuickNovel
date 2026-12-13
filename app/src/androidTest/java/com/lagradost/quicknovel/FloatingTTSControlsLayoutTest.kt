@@ -85,7 +85,12 @@ class FloatingTTSControlsLayoutTest {
                         controls.update(true, TTSHelper.TTSStatus.IsRunning)
                         // A sentence/progress update requests layout without resizing the reader.
                         container.forceLayout()
-                        container.layout(container.left, container.top, container.right, container.bottom)
+                        container.layout(
+                            container.left,
+                            container.top,
+                            container.right,
+                            container.bottom
+                        )
                         assertEquals(64f, binding.root.x, 0.01f)
                         assertEquals(48f, binding.root.y, 0.01f)
                     }
@@ -115,7 +120,12 @@ class FloatingTTSControlsLayoutTest {
             scenario.onActivity {
                 with(fixture) {
                     beginDrag()
-                    container.layout(container.left, container.top, container.right - 10, container.bottom - 10)
+                    container.layout(
+                        container.left,
+                        container.top,
+                        container.right - 10,
+                        container.bottom - 10
+                    )
                     val expected = FloatingControlsPosition(0f, 0f).place(bounds())
                     touch(binding.pausePlay, MotionEvent.ACTION_MOVE, 220f, 220f)
                     touch(binding.pausePlay, MotionEvent.ACTION_UP, 220f, 220f)

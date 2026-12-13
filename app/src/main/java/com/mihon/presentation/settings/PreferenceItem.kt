@@ -92,7 +92,7 @@ internal fun PreferenceItem(
                     color = derivedColor,
                     onValueChange = { newValue ->
                         scope.launch {
-                            if(item.onValueChanged(newValue.toArgb())) {
+                            if (item.onValueChanged(newValue.toArgb())) {
                                 item.preference.set(newValue.toArgb())
                             }
                         }
@@ -161,6 +161,7 @@ internal fun PreferenceItem(
                     },
                 )
             }
+
             is Preference.PreferenceItem.InfoPreference -> {
                 InfoWidget(text = item.title)
             }
@@ -181,7 +182,7 @@ internal fun PreferenceItem(
                         ?: state.toString(),
                     onChange = { newValue ->
                         scope.launch {
-                            if(item.onValueChanged(newValue)) {
+                            if (item.onValueChanged(newValue)) {
                                 item.preference.set(newValue)
                             }
                         }

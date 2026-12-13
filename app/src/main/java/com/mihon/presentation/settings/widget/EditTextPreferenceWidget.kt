@@ -57,10 +57,16 @@ fun EditTextPreferenceWidget(
                     onValueChange = { textFieldValue = it },
                     trailingIcon = {
                         if (textFieldValue.text.isBlank()) {
-                            Icon(painter = painterResource(R.drawable.error_24px), contentDescription = null)
+                            Icon(
+                                painter = painterResource(R.drawable.error_24px),
+                                contentDescription = null
+                            )
                         } else {
                             IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
-                                Icon(painter = painterResource(R.drawable.cancel_24px), contentDescription = null)
+                                Icon(
+                                    painter = painterResource(R.drawable.cancel_24px),
+                                    contentDescription = null
+                                )
                             }
                         }
                     },

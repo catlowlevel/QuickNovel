@@ -188,7 +188,8 @@ open class MeioNovelAPI : MainAPI() {
                 posterUrl = fixUrlNull(h.selectFirst("div.tab-thumb a img")?.let {
                     it.attr("data-src").takeIf { src -> src.isNotBlank() } ?: it.attr("src")
                 })
-                score = Score.from5(h.selectFirst("div.tab-meta div.rating span.total_votes")?.text())
+                score =
+                    Score.from5(h.selectFirst("div.tab-meta div.rating span.total_votes")?.text())
                 latestChapter = h.selectFirst("div.tab-meta div.latest-chap span.chapter a")?.text()
             }
         }

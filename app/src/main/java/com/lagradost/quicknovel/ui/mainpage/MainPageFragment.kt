@@ -33,9 +33,10 @@ class MainPageFragment : Fragment() {
                 if (tag != null)
                     putInt("tag", tag)
             }
+
         fun newInstance(
             apiName: String,
-            filter : FilterQuery,
+            filter: FilterQuery,
         ): Bundle =
             Bundle().apply {
                 putString("apiName", apiName)
@@ -60,11 +61,11 @@ class MainPageFragment : Fragment() {
                 val state by viewModel.state.collectAsStateWithLifecycle()
 
                 ObserveEffect(viewModel.effect) { effect ->
-                    when(effect) {
+                    when (effect) {
                         is MainPageEffect.ErrorLoading -> showToast(effect.error.toString())
                     }
                 }
-                MainPageScreen(state,viewModel::onAction)
+                MainPageScreen(state, viewModel::onAction)
             }
         }
     }

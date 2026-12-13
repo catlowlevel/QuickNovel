@@ -39,6 +39,7 @@ fun LoadingLine(fraction: Float = 1.0f) {
             .loading()
     )
 }
+
 @Composable
 fun ColumnScope.LoadingButton() {
     Box(
@@ -48,6 +49,7 @@ fun ColumnScope.LoadingButton() {
             .loading()
     )
 }
+
 @Composable
 fun RowScope.LoadingButton() {
     Box(

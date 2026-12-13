@@ -28,7 +28,8 @@ class AiChapterTextViews<T> {
         return entry.view
     }
 
-    @Synchronized fun displayed(source: AiChapter): AiSummaryTextView<T>? = saved(source)?.takeIf { it.showing }
+    @Synchronized
+    fun displayed(source: AiChapter): AiSummaryTextView<T>? = saved(source)?.takeIf { it.showing }
 
     @Synchronized
     fun show(
@@ -54,7 +55,8 @@ class AiChapterTextViews<T> {
     @Synchronized
     fun restore(source: AiChapter): AiOriginalPosition? {
         val previous = displayed(source) ?: return null
-        entries[Key(source.bookId, source.chapterId)] = Entry(source.text, previous.copy(showing = false))
+        entries[Key(source.bookId, source.chapterId)] =
+            Entry(source.text, previous.copy(showing = false))
         return previous.originalPosition
     }
 

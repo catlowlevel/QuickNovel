@@ -89,10 +89,10 @@ class TextRoundedBgHelper(
 
                 // start can be on the left or on the right depending on the language direction.
                 val startOffset = (layout.getPrimaryHorizontal(spanStart)
-                    + -1 * layout.getParagraphDirection(startLine) * horizontalPadding).toInt()
+                        + -1 * layout.getParagraphDirection(startLine) * horizontalPadding).toInt()
                 // end can be on the left or on the right depending on the language direction.
                 val endOffset = (layout.getPrimaryHorizontal(spanEnd)
-                    + layout.getParagraphDirection(endLine) * horizontalPadding).toInt()
+                        + layout.getParagraphDirection(endLine) * horizontalPadding).toInt()
 
                 val renderer = if (startLine == endLine) singleLineRenderer else multiLineRenderer
                 renderer.draw(canvas, layout, startLine, endLine, startOffset, endOffset)

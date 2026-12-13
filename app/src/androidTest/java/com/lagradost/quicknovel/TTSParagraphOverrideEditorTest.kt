@@ -21,7 +21,8 @@ class TTSParagraphOverrideEditorTest {
     fun previewInputsSurviveBackAndUnitChangesWhileNewDraftRulesAreApplied() {
         ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                TTSOverrideEditor(activity, TTSOverrideCollections(), { fail("Preview must not save") },
+                TTSOverrideEditor(
+                    activity, TTSOverrideCollections(), { fail("Preview must not save") },
                     previewContext = TTSOverridePreviewContext("First.", "First. Second. Last."),
                     createPreviewOutput = { throw AssertionError("Text preview must not initialize audio") },
                     pauseNarration = { fail("Opening Preview must not pause narration") },
@@ -32,7 +33,10 @@ class TTSParagraphOverrideEditorTest {
             onView(withId(R.id.replacement)).perform(replaceText("Changed"), closeSoftKeyboard())
             onView(withId(android.R.id.button3)).perform(click())
             onView(withId(R.id.input)).check(matches(withText("First.")))
-            onView(withId(R.id.input)).perform(replaceText("First. Custom sentence."), closeSoftKeyboard())
+            onView(withId(R.id.input)).perform(
+                replaceText("First. Custom sentence."),
+                closeSoftKeyboard()
+            )
             onView(withId(R.id.output)).check(matches(withText("Changed. Custom sentence.")))
             onView(withId(android.R.id.button2)).perform(click())
             onView(withId(R.id.replacement)).perform(replaceText("Updated"), closeSoftKeyboard())
@@ -43,7 +47,10 @@ class TTSParagraphOverrideEditorTest {
             onView(withText(R.string.tts_override_paragraph)).perform(click())
             onView(withId(android.R.id.button3)).perform(click())
             onView(withId(R.id.input)).check(matches(withText("First. Second. Last.")))
-            onView(withId(R.id.input)).perform(replaceText("First. Custom paragraph."), closeSoftKeyboard())
+            onView(withId(R.id.input)).perform(
+                replaceText("First. Custom paragraph."),
+                closeSoftKeyboard()
+            )
             onView(withId(android.R.id.button2)).perform(click())
             onView(withText(R.string.tts_override_sentence)).perform(click())
             onView(withId(android.R.id.button3)).perform(click())
@@ -90,7 +97,10 @@ class TTSParagraphOverrideEditorTest {
             onView(withId(android.R.id.button2)).perform(click()) // Back to draft
             onView(withId(R.id.match_unit)).check { view, error ->
                 if (error != null) throw error
-                assertEquals(TTSMatchUnit.Paragraph.ordinal, (view as TabLayout).selectedTabPosition)
+                assertEquals(
+                    TTSMatchUnit.Paragraph.ordinal,
+                    (view as TabLayout).selectedTabPosition
+                )
             }
             onView(withId(R.id.find)).check(matches(withText("First. Second.")))
             onView(withId(R.id.replacement)).check(matches(withText("Changed.")))

@@ -12,7 +12,12 @@ internal class TTSReaderOverrideHighlights {
         cache.clear()
     }
 
-    fun forParagraph(sentences: List<TTSHelper.TTSLine>, chapter: Int, start: Int, end: Int): List<TTSOverrideMatch> {
+    fun forParagraph(
+        sentences: List<TTSHelper.TTSLine>,
+        chapter: Int,
+        start: Int,
+        end: Int
+    ): List<TTSOverrideMatch> {
         if (!enabled || end <= start) return emptyList()
         return sentences
             .asSequence()

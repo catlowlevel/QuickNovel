@@ -1,5 +1,3 @@
-
-
 package me.ag2s.epublib.util.zip;
 
 interface ZipConstants {

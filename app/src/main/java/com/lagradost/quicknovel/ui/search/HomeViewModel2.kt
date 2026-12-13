@@ -63,6 +63,7 @@ sealed class HomeAction {
     data class OpenRow(val row: SearchRow) : HomeAction()
     object CloseRow : HomeAction()
 }
+
 @Immutable
 sealed class HomeEffect {
     data class NavigateToMainPage(val api: String, val filter: FilterQuery) : HomeEffect()

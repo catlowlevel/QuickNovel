@@ -46,7 +46,16 @@ class ReaderForegroundPositionTest {
                 model.desiredIndex = narrationPosition
                 model.leftApp()
                 val oldLine = TextVisualLine(0, 10, 2, 0, 480, 520)
-                model.onScroll(ScrollVisibilityIndex(oldLine, oldLine, oldLine, oldLine, oldLine, oldLine))
+                model.onScroll(
+                    ScrollVisibilityIndex(
+                        oldLine,
+                        oldLine,
+                        oldLine,
+                        oldLine,
+                        oldLine,
+                        oldLine
+                    )
+                )
                 assertEquals(narrationPosition, model.desiredIndex)
                 assertEquals(Int.MIN_VALUE, model.currentIndex)
             }

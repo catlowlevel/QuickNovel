@@ -59,7 +59,7 @@ class TTSNotificationService : Service() {
         currentJob?.cancel()
         currentJob = null
 
-        val viewModel : ReadActivityViewModel? = viewModel
+        val viewModel: ReadActivityViewModel? = viewModel
         if (viewModel == null) {
             startForeground(
                 TTSNotifications.TTS_NOTIFICATION_ID, TTSNotifications.createNotification(

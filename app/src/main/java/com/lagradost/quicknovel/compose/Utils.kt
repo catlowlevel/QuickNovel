@@ -28,37 +28,39 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Runnable
 
-fun <T> PersistentList<T>.removingBy(filter : (T) -> Boolean) : PersistentList<T> {
+fun <T> PersistentList<T>.removingBy(filter: (T) -> Boolean): PersistentList<T> {
     val index = this.indexOfFirst(filter)
-    return if(index == -1) {
+    return if (index == -1) {
         this
     } else {
         this.removingAt(index)
     }
 }
 
-val isLandscape : Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+val isLandscape: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
 fun LazyListState.isFirstItemVisible() = firstVisibleItemIndex == 0
 
 @Composable
-fun LazyGridState.IsScrolling(up : Runnable, down : Runnable) {
+fun LazyGridState.IsScrolling(up: Runnable, down: Runnable) {
     LaunchedEffect(lastScrolledBackward) {
-        if(lastScrolledBackward) up.run()
+        if (lastScrolledBackward) up.run()
     }
     LaunchedEffect(lastScrolledForward) {
-        if(lastScrolledForward) down.run()
+        if (lastScrolledForward) down.run()
     }
 }
+
 @Composable
-fun LazyListState.IsScrolling(up : Runnable, down : Runnable) {
+fun LazyListState.IsScrolling(up: Runnable, down: Runnable) {
     LaunchedEffect(lastScrolledBackward) {
-        if(lastScrolledBackward) up.run()
+        if (lastScrolledBackward) up.run()
     }
     LaunchedEffect(lastScrolledForward) {
-        if(lastScrolledForward) down.run()
+        if (lastScrolledForward) down.run()
     }
 }
+
 @Composable
 fun LaunchedEffectSkipFirst(
     key: Any?,

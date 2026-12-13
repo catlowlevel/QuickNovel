@@ -12,7 +12,11 @@ internal class AiSettingsEncryption(private val key: () -> SecretKey) {
         cipher.init(Cipher.ENCRYPT_MODE, key())
         check(cipher.iv.size == 12)
         cipher.updateAAD(byteArrayOf(1))
-        return byteArrayOf(1) + cipher.iv + cipher.doFinal(DataStore.mapper.writeValueAsBytes(settings))
+        return byteArrayOf(1) + cipher.iv + cipher.doFinal(
+            DataStore.mapper.writeValueAsBytes(
+                settings
+            )
+        )
     }
 
     fun decode(bytes: ByteArray): AiSettings {

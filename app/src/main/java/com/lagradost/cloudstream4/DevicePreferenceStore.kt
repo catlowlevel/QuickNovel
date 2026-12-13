@@ -71,6 +71,7 @@ class HistoryPagePreferences(preferences: PreferenceStore) {
     )
     val isRow = preferences.getBoolean("history_list_view_key", true)
 }
+
 class ResultsPagePreferences(preferences: PreferenceStore) {
     val sortingMethod = preferences.getEnum(
         "results_sort_method",
@@ -83,7 +84,7 @@ class ReaderPreferences(preferences: PreferenceStore) {
         "external_reader",
         true,
     )
-    val authorNotes =  preferences.getBoolean(
+    val authorNotes = preferences.getBoolean(
         "author_notes",
         false,
     )
@@ -103,7 +104,7 @@ class UpdatePreferences(preferences: PreferenceStore) {
         true,
     )
     val skipUpdate = preferences.getString("skip_update_key", "")
-    val apkInstaller = preferences.getInt("apk_installer_key",1)
+    val apkInstaller = preferences.getInt("apk_installer_key", 1)
 }
 
 class UIPreferences(preferences: PreferenceStore) {

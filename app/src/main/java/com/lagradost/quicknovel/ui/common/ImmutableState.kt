@@ -281,9 +281,9 @@ data class ImmutableSearchResponse(
     /** Is this written by a human? */
     val slopStatus: SlopStatus? = null,
     /** Does this content have any warnings that might make it unpleasant to read */
-    val contentWarnings : PersistentList<String>? = null,
+    val contentWarnings: PersistentList<String>? = null,
     /** What genre is this content? This is slightly different from tags */
-    val genre : PersistentList<String>? = null,
+    val genre: PersistentList<String>? = null,
 ) {
     val chapters: Int? get() = loadData?.chapters?.size ?: visualTotalChapters
     val isImported: Boolean get() = (apiName == IMPORT_SOURCE || apiName == IMPORT_SOURCE_PDF)
@@ -418,7 +418,7 @@ data class ImmutableSearchResponse(
                 "genre 3",
                 "genre 4",
             ),
-            contentWarnings =  persistentListOf(
+            contentWarnings = persistentListOf(
                 "cw 1",
                 "cw 2",
                 "cw 3",

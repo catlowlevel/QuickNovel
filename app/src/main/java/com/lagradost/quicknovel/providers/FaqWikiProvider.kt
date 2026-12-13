@@ -14,7 +14,7 @@ import com.lagradost.quicknovel.newStreamResponse
 import com.lagradost.quicknovel.setStatus
 import org.jsoup.Jsoup
 
-object FaqWikiProvider :  MainAPI() {
+object FaqWikiProvider : MainAPI() {
     override val name = "FaqWiki"
     override val mainUrl = "https://faqwiki.us/novel"
     override val iconId = R.drawable.icon_faqwiki
@@ -43,30 +43,40 @@ object FaqWikiProvider :  MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse {
-        val document = app.get(url.replace("xyz","us/novel")).document
-        val title = document.selectFirst("h1")?.text() ?: throw ErrorLoadingException("Invalid Name")
+        val document = app.get(url.replace("xyz", "us/novel")).document
+        val title =
+            document.selectFirst("h1")?.text() ?: throw ErrorLoadingException("Invalid Name")
 
-        val chapters = document.select("div.entry-content ul.lcp_catlist li, div.entry-content ul li").mapNotNull { li ->
-            val a = li.selectFirst("a") ?: return@mapNotNull null
-            val name = a.text().trim()
-            val href = a.attr("href")
-            if (name.isNotEmpty() && href.isNotEmpty())
-                newChapterData(name, href)
-            else return@mapNotNull null
-        }
+        val chapters =
+            document.select("div.entry-content ul.lcp_catlist li, div.entry-content ul li")
+                .mapNotNull { li ->
+                    val a = li.selectFirst("a") ?: return@mapNotNull null
+                    val name = a.text().trim()
+                    val href = a.attr("href")
+                    if (name.isNotEmpty() && href.isNotEmpty())
+                        newChapterData(name, href)
+                    else return@mapNotNull null
+                }
 
         return newStreamResponse(title, url, chapters) {
-            this.posterUrl = document.selectFirst("figure > img, div.entry-content img")?.attr("src")
+            this.posterUrl =
+                document.selectFirst("figure > img, div.entry-content img")?.attr("src")
             val tags = mutableListOf<String>()
 
             document.select("div.entry-content p").forEach { p ->
                 val text = p.text()
                 when {
-                    text.startsWith("Description:", ignoreCase = true) -> synopsis = text.removePrefix("Description:").trim()
-                    text.startsWith("Author(s):", ignoreCase = true) -> author = text.removePrefix("Author(s):").trim()
+                    text.startsWith("Description:", ignoreCase = true) -> synopsis =
+                        text.removePrefix("Description:").trim()
+
+                    text.startsWith("Author(s):", ignoreCase = true) -> author =
+                        text.removePrefix("Author(s):").trim()
+
                     text.startsWith("Genre:", ignoreCase = true) -> {
-                        text.removePrefix("Genre:").split(" ").filter { it.isNotBlank() }.map { it.trim().removeSuffix(",") }.forEach { tags.add(it) }
+                        text.removePrefix("Genre:").split(" ").filter { it.isNotBlank() }
+                            .map { it.trim().removeSuffix(",") }.forEach { tags.add(it) }
                     }
+
                     text.startsWith("Status:", ignoreCase = true) -> {
                         setStatus(text.removePrefix("Status:").trim())
                     }

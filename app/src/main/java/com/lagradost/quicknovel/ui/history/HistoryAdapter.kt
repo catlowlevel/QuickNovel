@@ -23,7 +23,13 @@ class HistoryAdapter(private val viewModel: HistoryViewModel) :
     }
 
     override fun onCreateContent(parent: ViewGroup): ViewHolderState<Any> {
-        return ViewHolderState(HistoryResultCompactBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        return ViewHolderState(
+            HistoryResultCompactBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+        )
     }
 
     @SuppressLint("SetTextI18n")
@@ -36,7 +42,8 @@ class HistoryAdapter(private val viewModel: HistoryViewModel) :
 
         binding.apply {
             imageText.text = item.name
-            historyExtraText.text = "${item.totalChapters} " + root.context.getString(R.string.read_action_chapters)
+            historyExtraText.text =
+                "${item.totalChapters} " + root.context.getString(R.string.read_action_chapters)
             imageView.setImage(item.poster)
 
             historyPlay.setOnClickListener {

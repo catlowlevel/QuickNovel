@@ -36,9 +36,12 @@ class ResultFragment2 : Fragment() {
 
         setContent {
             val viewModel: ResultViewModel2 =
-                viewModel(factory = ResultViewModel2.provideFactory(requireArguments(),
-                    rememberAppSettings()
-                ))
+                viewModel(
+                    factory = ResultViewModel2.provideFactory(
+                        requireArguments(),
+                        rememberAppSettings()
+                    )
+                )
 
             CloudStreamThemeAppSettings {
                 val state by viewModel.state.collectAsStateWithLifecycle()

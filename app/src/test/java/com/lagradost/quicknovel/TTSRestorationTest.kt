@@ -9,22 +9,34 @@ class TTSRestorationTest {
 
     @Test
     fun runningNarrationRestoresActualSpeechInsteadOfTheNextPreparedHighlight() {
-        assertSame(spoken.line, ttsRestorationTarget(true, TTSHelper.TTSStatus.IsRunning, spoken, selected))
+        assertSame(
+            spoken.line,
+            ttsRestorationTarget(true, TTSHelper.TTSStatus.IsRunning, spoken, selected)
+        )
     }
 
     @Test
     fun lockingThenPausingRestoresTheHighlightedSentenceOnUnlock() {
-        assertSame(selected, ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, spoken, selected))
+        assertSame(
+            selected,
+            ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, spoken, selected)
+        )
     }
 
     @Test
     fun pausedSelectedTextCanBeRestoredBeforeAnySpeechStart() {
-        assertSame(selected, ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, null, selected))
+        assertSame(
+            selected,
+            ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, null, selected)
+        )
     }
 
     @Test
     fun aPausedSessionCanFallBackToItsLastSpeechIfNoHighlightIsAvailable() {
-        assertSame(spoken.line, ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, spoken, null))
+        assertSame(
+            spoken.line,
+            ttsRestorationTarget(true, TTSHelper.TTSStatus.IsPaused, spoken, null)
+        )
     }
 
     @Test

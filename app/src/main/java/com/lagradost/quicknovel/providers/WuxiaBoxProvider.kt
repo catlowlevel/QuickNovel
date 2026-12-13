@@ -90,7 +90,8 @@ open class WuxiaBoxAPI : MainAPI() {
         "Travel Through Time" to "travel_through_time"
     )
 
-    override val orderBys = listOf("New" to "newstime", "Popular" to "onclick", "Updates" to "lastdotime")
+    override val orderBys =
+        listOf("New" to "newstime", "Popular" to "onclick", "Updates" to "lastdotime")
 
 
     override suspend fun loadMainPage(
@@ -98,8 +99,7 @@ open class WuxiaBoxAPI : MainAPI() {
         mainCategory: String?,
         orderBy: String?,
         tag: String?
-    ): HeadMainPageResponse
-    {
+    ): HeadMainPageResponse {
         val url = "$mainUrl/list/${tag}/${mainCategory}-${orderBy}-${page}.html"
         val document = app.get(url, timeout = 60).document
 
@@ -137,12 +137,11 @@ open class WuxiaBoxAPI : MainAPI() {
         }
     }
 
-    override suspend fun load(url: String): LoadResponse?
-    {
+    override suspend fun load(url: String): LoadResponse? {
         val document = app.get(url).document
 
 
-        val title = document.selectFirst("h1.novel-title")?.text()?: return null
+        val title = document.selectFirst("h1.novel-title")?.text() ?: return null
         val author = document.selectFirst("div.author [itemprop=author]")?.text()
         val synopsis = document.selectFirst("meta[itemprop=description]")?.attr("content")
             ?: document.selectFirst("div.summary, div.desc, #intro")?.text()
@@ -152,7 +151,8 @@ open class WuxiaBoxAPI : MainAPI() {
             it.attr("data-src").ifBlank { it.attr("src") }
         }
 
-        val status = document.selectFirst("div.header-stats strong:matches(Ongoing|Completed)")?.text()
+        val status =
+            document.selectFirst("div.header-stats strong:matches(Ongoing|Completed)")?.text()
 
 
         // Extract bookId from the novel URL
@@ -163,7 +163,8 @@ open class WuxiaBoxAPI : MainAPI() {
 
         var currentPage = 0
         while (true) {
-            val chaptersPageUrl = "$mainUrl/e/extend/fy.php?page=$currentPage&wjm=$bookId&X-Requested-With=XMLHttpRequest&_=${System.currentTimeMillis()}"
+            val chaptersPageUrl =
+                "$mainUrl/e/extend/fy.php?page=$currentPage&wjm=$bookId&X-Requested-With=XMLHttpRequest&_=${System.currentTimeMillis()}"
 
             val doc = app.get(chaptersPageUrl).document
             val chapterElements = doc.select("ul.chapter-list li")
@@ -182,7 +183,7 @@ open class WuxiaBoxAPI : MainAPI() {
         }
 
 
-        return newStreamResponse(title,fixUrl(url), chapters) {
+        return newStreamResponse(title, fixUrl(url), chapters) {
             this.author = author
             this.posterUrl = fixUrlNull(cover)
             this.synopsis = synopsis
@@ -195,10 +196,11 @@ open class WuxiaBoxAPI : MainAPI() {
         val fullUrl = fixUrl(url)
         val document = app.get(fullUrl).document
         // Select the actual chapter text container
-        val contentElement = document.selectFirst("div.chapter-content")?:return null
+        val contentElement = document.selectFirst("div.chapter-content") ?: return null
 
         // Remove ad placeholders/images
-        contentElement.select("img[src*=disable-blocker.jpg], script, div[align=center]").forEach { it.remove() }
+        contentElement.select("img[src*=disable-blocker.jpg], script, div[align=center]")
+            .forEach { it.remove() }
 
         // Get the HTML string for display
         return contentElement.html()

@@ -55,7 +55,8 @@ class AiSettingsEncryptionTest {
         val key = key()
         val encryption = AiSettingsEncryption { key }
         val encoded = encryption.encode(settings)
-        val altered = encoded.copyOf().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }
+        val altered =
+            encoded.copyOf().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }
         for (bytes in listOf(altered, encoded.copyOf(10), encoded.copyOf().apply { this[0] = 2 })) {
             assertTrue(runCatching { encryption.decode(bytes) }.isFailure)
         }
@@ -89,7 +90,10 @@ class AiSettingsEncryptionTest {
         for (provider in AiProvider.entries) {
             assertEquals(1, migrated.keyProfiles(provider).size)
             assertEquals(
-                AiProviderConfig("old-${provider.name.lowercase()}", "${provider.name.lowercase()}-model"),
+                AiProviderConfig(
+                    "old-${provider.name.lowercase()}",
+                    "${provider.name.lowercase()}-model"
+                ),
                 migrated.config(provider),
             )
         }

@@ -660,7 +660,7 @@ class TextAdapter(
         }
     }
 
-    private fun bindImage(binding: ViewBinding, img: AsyncDrawable, requireCloudFlare:Boolean) {
+    private fun bindImage(binding: ViewBinding, img: AsyncDrawable, requireCloudFlare: Boolean) {
         if (binding !is SingleImageBinding) return
         val url = img.destination
         if (binding.root.url == url) return
@@ -728,7 +728,12 @@ class TextAdapter(
                             viewModel.overrideMatches(chapter, obj.start, obj.end)
                         } else emptyList()
                     val joined =
-                        joinedHighlightsForParagraph(chapter?.joinedSentences.orEmpty(), obj.start, obj.end, matches)
+                        joinedHighlightsForParagraph(
+                            chapter?.joinedSentences.orEmpty(),
+                            obj.start,
+                            obj.end,
+                            matches
+                        )
                     val blur =
                         upcomingTTSBlurRange(
                             blurUpcomingEnabled,
@@ -742,30 +747,53 @@ class TextAdapter(
                     // the layer when a recycled/rebound row becomes readable again.
                     val layer = if (blur == null) View.LAYER_TYPE_NONE else View.LAYER_TYPE_SOFTWARE
                     if (layerType != layer) setLayerType(layer, null)
-                    text = if (matches.isEmpty() && joined.isEmpty() && blur == null) original else SpannableString(original).apply {
-                        val joinedColor = ColorUtils.blendARGB(config.backgroundColor, 0xFFFFB74D.toInt(), .23f)
-                        joined.forEach { sentence ->
-                            setSpan(BackgroundColorSpan(joinedColor), sentence.start, sentence.end,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        val color = ColorUtils.setAlphaComponent(config.textColor, 45)
-                        matches.forEach { match ->
-                            val start = match.start.coerceIn(0, length)
-                            val end = match.end.coerceIn(start, length)
-                            if (end > start) setSpan(BackgroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        if (blur != null) {
-                            val start = blur.start.coerceIn(0, length)
-                            val end = blur.end.coerceIn(start, length)
-                            if (end > start) {
-                                val fontPixels = TypedValue.applyDimension(
-                                    TypedValue.COMPLEX_UNIT_SP, config.textSize.toFloat(), resources.displayMetrics
+                    text =
+                        if (matches.isEmpty() && joined.isEmpty() && blur == null) original else SpannableString(
+                            original
+                        ).apply {
+                            val joinedColor = ColorUtils.blendARGB(
+                                config.backgroundColor,
+                                0xFFFFB74D.toInt(),
+                                .23f
+                            )
+                            joined.forEach { sentence ->
+                                setSpan(
+                                    BackgroundColorSpan(joinedColor), sentence.start, sentence.end,
+                                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                                 )
-                                setSpan(MaskFilterSpan(BlurMaskFilter(fontPixels * 0.60f, BlurMaskFilter.Blur.NORMAL)),
-                                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            }
+                            val color = ColorUtils.setAlphaComponent(config.textColor, 45)
+                            matches.forEach { match ->
+                                val start = match.start.coerceIn(0, length)
+                                val end = match.end.coerceIn(start, length)
+                                if (end > start) setSpan(
+                                    BackgroundColorSpan(color),
+                                    start,
+                                    end,
+                                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                )
+                            }
+                            if (blur != null) {
+                                val start = blur.start.coerceIn(0, length)
+                                val end = blur.end.coerceIn(start, length)
+                                if (end > start) {
+                                    val fontPixels = TypedValue.applyDimension(
+                                        TypedValue.COMPLEX_UNIT_SP,
+                                        config.textSize.toFloat(),
+                                        resources.displayMetrics
+                                    )
+                                    setSpan(
+                                        MaskFilterSpan(
+                                            BlurMaskFilter(
+                                                fontPixels * 0.60f,
+                                                BlurMaskFilter.Blur.NORMAL
+                                            )
+                                        ),
+                                        start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                    )
+                                }
                             }
                         }
-                    }
 
                     setTextIsSelectable(false) // this is so retarded
 
@@ -889,18 +917,38 @@ class TextAdapter(
 
         val title = obj.name.asString(binding.root.context)
         binding.root.text = SpannableStringBuilder(title).apply {
-            val count = obj.wordCount?.let { binding.root.resources.getQuantityString(R.plurals.word_count, it, it) }
+            val count = obj.wordCount?.let {
+                binding.root.resources.getQuantityString(
+                    R.plurals.word_count,
+                    it,
+                    it
+                )
+            }
             if (obj.showingSummary || count != null) {
                 append('\n')
                 val metadataStart = length
                 if (obj.showingSummary) {
-                    append(' ').append(binding.root.context.getString(if (obj.summaryTruncated)
-                        R.string.ai_summary_badge_incomplete else R.string.ai_summary_badge)).append(' ')
-                    setSpan(SummaryBadgeSpan(), metadataStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    append(' ').append(
+                        binding.root.context.getString(
+                            if (obj.summaryTruncated)
+                                R.string.ai_summary_badge_incomplete else R.string.ai_summary_badge
+                        )
+                    ).append(' ')
+                    setSpan(
+                        SummaryBadgeSpan(),
+                        metadataStart,
+                        length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
                     if (count != null) append(" · ")
                 }
                 if (count != null) append(count)
-                setSpan(RelativeSizeSpan(0.75f), metadataStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(
+                    RelativeSizeSpan(0.75f),
+                    metadataStart,
+                    length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
             }
         }
         binding.root.setOnClickListener {
@@ -953,10 +1001,10 @@ class TextAdapter(
                     if (newItem !is ChapterStartSpanned) return false
 
                     newItem.id == oldItem.id &&
-                        oldItem.name == newItem.name &&
-                        oldItem.wordCount == newItem.wordCount &&
-                        oldItem.showingSummary == newItem.showingSummary &&
-                        oldItem.summaryTruncated == newItem.summaryTruncated
+                            oldItem.name == newItem.name &&
+                            oldItem.wordCount == newItem.wordCount &&
+                            oldItem.showingSummary == newItem.showingSummary &&
+                            oldItem.summaryTruncated == newItem.summaryTruncated
                 }
 
                 is ChapterLoadSpanned -> {

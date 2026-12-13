@@ -59,6 +59,7 @@ class TTSSession(
 
     private var TTSQueueId = 0
     private var TTSStartSpeakId = 0
+
     @Volatile
     private var TTSEndSpeakId = 0
 
@@ -185,8 +186,13 @@ class TTSSession(
 
             val canSetLanguage = pendingTTS.setLanguage(
                 pendingTTS.availableLanguages?.firstOrNull { it.displayName == langName }
-                ?: pendingTTS.availableLanguages?.firstOrNull { it.language.equals(Locale.getDefault().language, ignoreCase = true) }
-                ?: Locale.US
+                    ?: pendingTTS.availableLanguages?.firstOrNull {
+                        it.language.equals(
+                            Locale.getDefault().language,
+                            ignoreCase = true
+                        )
+                    }
+                    ?: Locale.US
             )
             pendingTTS.voice =
                 pendingTTS.voices?.firstOrNull { it.name == voiceName }

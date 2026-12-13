@@ -44,6 +44,7 @@ internal class ReaderAiProgressOverlay(
                         NumberFormat.getIntegerInstance().format(running.generatedTokens),
                     )
             }
+
             waiting != null -> {
                 binding.chapter.text =
                     resources.getQuantityString(
@@ -51,8 +52,10 @@ internal class ReaderAiProgressOverlay(
                         waiting.completedChapters,
                         waiting.completedChapters,
                     )
-                binding.count.text = resources.getString(R.string.ai_summary_continuous_waiting, waiting.nextTitle)
+                binding.count.text =
+                    resources.getString(R.string.ai_summary_continuous_waiting, waiting.nextTitle)
             }
+
             ready != null -> {
                 binding.chapter.text = ready.plan.chapter.title
                 binding.count.text =

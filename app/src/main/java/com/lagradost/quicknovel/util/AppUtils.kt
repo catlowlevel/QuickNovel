@@ -68,13 +68,13 @@ object AppUtils {
         activity?.let { BrowserActivity.open(it, url) }
     }
 
-    fun openInBrowser(url : String) {
+    fun openInBrowser(url: String) {
         try {
             if (url.isBlank()) return
             val i = Intent(Intent.ACTION_VIEW)
             i.data = url.toUri()
             activity?.startActivity(i)
-        } catch (t : Throwable) {
+        } catch (t: Throwable) {
             logError(t)
         }
     }

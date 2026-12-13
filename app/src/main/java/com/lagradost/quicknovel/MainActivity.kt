@@ -374,7 +374,12 @@ class MainActivity : AppCompatActivity() {
         apiName: String,
     ) {
         val api = Apis.getApiFromNameOrNull(apiName) ?: return
-        viewModel2.value = ResultViewModel2(api = api, url = url, initializer = null, appSettings = AppSettings(this))
+        viewModel2.value = ResultViewModel2(
+            api = api,
+            url = url,
+            initializer = null,
+            appSettings = AppSettings(this)
+        )
     }
 
     fun importUri(uri: Uri) = safe {

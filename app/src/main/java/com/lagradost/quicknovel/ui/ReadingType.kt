@@ -10,6 +10,7 @@ enum class ReadingType(val prefValue: Int, @StringRes val stringRes: Int) {
     OVERSCROLL_SCROLL(3, R.string.overscroll_scroll);
 
     companion object {
-        fun fromSpinner(position: Int?) = entries.find { value -> value.prefValue == position } ?: DEFAULT
+        fun fromSpinner(position: Int?) =
+            entries.find { value -> value.prefValue == position } ?: DEFAULT
     }
 }

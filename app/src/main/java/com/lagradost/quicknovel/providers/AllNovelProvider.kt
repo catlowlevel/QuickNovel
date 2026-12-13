@@ -106,8 +106,8 @@ open class AllNovelAPI : MainAPI() {
 
     //this is to prevent zoom on images
     open fun String.fullPosterFix(): String =
-        this.replace("fc05345726d3e134d2f7187dc70f047b","4d27e0af8cf6e971f7ee3c995fc55190")
-            .replace("9798407846f8032e6a88fa71b2c62ce9","9c3d392ccc7c95187a8c6e37c6bdac6f")
+        this.replace("fc05345726d3e134d2f7187dc70f047b", "4d27e0af8cf6e971f7ee3c995fc55190")
+            .replace("9798407846f8032e6a88fa71b2c62ce9", "9c3d392ccc7c95187a8c6e37c6bdac6f")
 
     override suspend fun loadMainPage(
         page: Int,
@@ -117,7 +117,10 @@ open class AllNovelAPI : MainAPI() {
     ): HeadMainPageResponse {
         val url =
             if (orderBy == "" && tag != "All") "$mainUrl/genre/$tag?page=$page" else "$mainUrl/${if (orderBy.isNullOrBlank()) "hot-novel" else orderBy}?page=$page"
-        val document = app.get(url, headers = if(requireMobilUserAgent) movilUserAgent else pcUserAgent).document
+        val document = app.get(
+            url,
+            headers = if (requireMobilUserAgent) movilUserAgent else pcUserAgent
+        ).document
 
         return HeadMainPageResponse(
             url,
@@ -127,8 +130,10 @@ open class AllNovelAPI : MainAPI() {
                 newSearchResponse(
                     name = a.text(),
                     url = fixUrlNull(a.attr("href")) ?: return@mapNotNull null,
-                ){
-                    posterUrl = fixUrlNull(element.selectFirst("div > div > img")?.attr("src")?.fullPosterFix())
+                ) {
+                    posterUrl = fixUrlNull(
+                        element.selectFirst("div > div > img")?.attr("src")?.fullPosterFix()
+                    )
                 }
             })
     }
@@ -155,8 +160,8 @@ open class AllNovelAPI : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val document =
-            if(requireMobilUserAgent)
-                app.get("$mainUrl/search?keyword=$query", headers =  movilUserAgent).document
+            if (requireMobilUserAgent)
+                app.get("$mainUrl/search?keyword=$query", headers = movilUserAgent).document
             else
                 app.get("$mainUrl/search?keyword=$query").document// AJAX, MIGHT ADD QUICK SEARCH
         return document.select("#list-page>.archive>.list>.row").mapNotNull { h ->
@@ -197,21 +202,26 @@ open class AllNovelAPI : MainAPI() {
         }
 
         return newStreamResponse(name, url, data) {
-            val infoDivs = document.select("div.info > div").takeIf{ !it.isEmpty() } ?: document.select("ul.info > li")
+            val infoDivs = document.select("div.info > div").takeIf { !it.isEmpty() }
+                ?: document.select("ul.info > li")
 
             author = infoDivs.find { it.text().contains("Author:") }?.selectFirst("a")?.text()
-            tags = infoDivs.find { it.text().contains("Genre") }?.select("a")?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
+            tags = infoDivs.find { it.text().contains("Genre") }?.select("a")
+                ?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
 
             val imgElement = document.selectFirst("div.book img")
             posterUrl = fixUrlNull(
-                imgElement?.attr("src").takeIf { !it.isNullOrBlank() }  ?: imgElement?.attr("data-src")
+                imgElement?.attr("src").takeIf { !it.isNullOrBlank() }
+                    ?: imgElement?.attr("data-src")
             )
             synopsis = document.selectFirst("div.desc-text")?.text()
 
             peopleVoted =
                 document.selectFirst(" div.small > em > strong:nth-child(3) > span")?.text()
                     ?.toIntOrNull() ?: 0
-            score = Score.from10(document.selectFirst("div.small > em > strong:nth-child(1) > span")?.text())
+            score = Score.from10(
+                document.selectFirst("div.small > em > strong:nth-child(1) > span")?.text()
+            )
 
             setStatus(infoDivs.find { it.text().contains("Status:") }?.selectFirst("a")?.text())
         }

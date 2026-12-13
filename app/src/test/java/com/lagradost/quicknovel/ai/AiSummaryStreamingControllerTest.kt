@@ -83,10 +83,10 @@ class AiSummaryStreamingControllerTest {
         assertEquals(0L, (controller.state.value as AiSummaryState.Running).generatedTokens)
         val callback = api.callbacks.single()
         Thread {
-                callback(12)
-                callback(7)
-                callback(-1)
-            }
+            callback(12)
+            callback(7)
+            callback(-1)
+        }
             .apply {
                 start()
                 join()
@@ -95,7 +95,10 @@ class AiSummaryStreamingControllerTest {
         assertEquals(cache.original, cache.current)
         assertEquals(0, cache.writes)
         api.replies.single().complete(AiSummaryOutput("Complete replacement"))
-        assertEquals("Complete replacement", (controller.state.value as AiSummaryState.Ready).output.text)
+        assertEquals(
+            "Complete replacement",
+            (controller.state.value as AiSummaryState.Ready).output.text
+        )
         assertEquals("Complete replacement", cache.current.output.text)
         assertEquals(1, cache.writes)
         callback(999)

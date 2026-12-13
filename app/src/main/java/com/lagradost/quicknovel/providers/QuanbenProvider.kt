@@ -67,7 +67,8 @@ open class QuanbenAPI : MainAPI() {
             val href = a.attr("href")
             val path = getStandardNovelPath(href) ?: return@forEach
 
-            val name = a.text().trim().ifEmpty { firstLi.selectFirst("span.author")?.text()?.trim() ?: "Unknown" }
+            val name = a.text().trim()
+                .ifEmpty { firstLi.selectFirst("span.author")?.text()?.trim() ?: "Unknown" }
 
             if (novels.none { it.url.contains(path) }) {
                 novels.add(newSearchResponse(name, "$mainUrl/$path/") {
@@ -109,7 +110,8 @@ open class QuanbenAPI : MainAPI() {
             ?: document.selectFirst("div.list2 h3")?.text()?.trim()
             ?: throw ErrorLoadingException("Title not found")
 
-        val slug = Regex("""n/([^/]+)""").find(url)?.groupValues?.get(1) ?: throw ErrorLoadingException("Slug not found")
+        val slug = Regex("""n/([^/]+)""").find(url)?.groupValues?.get(1)
+            ?: throw ErrorLoadingException("Slug not found")
         val mirrorUrl = "https://quanben5.com/n/$slug/xiaoshuo.html"
         val chapters = mutableListOf<ChapterData>()
         runCatching {
@@ -127,7 +129,7 @@ open class QuanbenAPI : MainAPI() {
             this.posterUrl = document.selectFirst("meta[property=og:image]")?.attr("content")
                 ?: fixUrlNull(document.selectFirst("div.list2 img")?.attr("src"))
 
-            this.author =  document.selectFirst("meta[property=og:novel:author]")?.attr("content")
+            this.author = document.selectFirst("meta[property=og:novel:author]")?.attr("content")
                 ?: document.selectFirst("div.list2 p:contains(作者:) span")?.text()?.trim()
 
             this.synopsis = document.selectFirst("meta[property=og:description]")?.attr("content")
@@ -136,8 +138,8 @@ open class QuanbenAPI : MainAPI() {
 
             this.tags = (document.selectFirst("meta[property=og:novel:category]")
                 ?.attr("content")
-                ?:document.selectFirst("div.list2 p:contains(类别:) span")
-                ?.text()?.trim())
+                ?: document.selectFirst("div.list2 p:contains(类别:) span")
+                    ?.text()?.trim())
                 ?.split(",")?.map { it.trim() }
 
             setStatus(document.selectFirst("meta[property=og:novel:status]")?.attr("content"))
@@ -147,7 +149,8 @@ open class QuanbenAPI : MainAPI() {
     override suspend fun loadHtml(url: String): String? {
         val document = app.get(url).document
         val content = document.selectFirst("#contentbody, #content, .content") ?: return null
-        content.select("script, style, ins, iframe, [class*=ads], [id*=ads], [class*=google], [id*=google], [class*=recommend], div[align=center]").remove()
+        content.select("script, style, ins, iframe, [class*=ads], [id*=ads], [class*=google], [id*=google], [class*=recommend], div[align=center]")
+            .remove()
         return content.html().trim()
     }
 }

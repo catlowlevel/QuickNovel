@@ -74,7 +74,8 @@ class GoogleTranslateOnline {
             app2 = initApp2(USER_AGENTS[userAgentIndex])
         }
 
-        private const val BASEURL = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+        private const val BASEURL =
+            "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
         private const val PARAGRAPH_DELIMITER = "\n\n\n\nFDHJEJHGYRSTJFDGLKDFGJREWY\n\n\n\n"
         private val paragraphsSeparatorRegex = Regex("\\n?FDHJEJHGYRSTJFDGLKDFGJREWY\\n?")
         private const val MAX_CHARS_PER_CHUNK: Int = 2500

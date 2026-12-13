@@ -36,7 +36,7 @@ private suspend fun Bitmap.blur(
     radius: Int
 ): Bitmap? = withContext(Dispatchers.IO) {
     var sentBitmap = this@blur
-    
+
     // Limit the maximum size for blur processing
     // Blurring a high-res image is expensive and visually unnecessary
     val maxBlurSize = 1200

@@ -20,7 +20,7 @@ import com.lagradost.quicknovel.setStatus
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
-object NovelLightProvider:  MainAPI() {
+object NovelLightProvider : MainAPI() {
     override val name = "Novel Light"
     override val mainUrl = "https://novelight.net"
     val ajaxUrl = "$mainUrl/book/ajax/read-chapter"
@@ -28,21 +28,21 @@ object NovelLightProvider:  MainAPI() {
     override val iconBackgroundId = R.color.novelightColor
     override val hasMainPage = true
     override val hasReviews = true
-    fun baseHeaders(url:String = "") =
-        if(url.isNotEmpty())
+    fun baseHeaders(url: String = "") =
+        if (url.isNotEmpty())
             mapOf(
                 "X-Requested-With" to "XMLHttpRequest",
                 "Referer" to url,
                 "Accept" to "application/json, text/javascript, */*; q=0.01"
             )
-    else emptyMap()
+        else emptyMap()
+
     override suspend fun loadMainPage(
         page: Int,
         mainCategory: String?,
         orderBy: String?,
         tag: String?
-    ): HeadMainPageResponse
-    {
+    ): HeadMainPageResponse {
         val url = "$mainUrl/catalog/?page=$page"
         val document = app.get(url).document
 
@@ -69,11 +69,12 @@ object NovelLightProvider:  MainAPI() {
             ?.data()
             ?.substringAfter("const BOOK_ID = \"")
             ?.substringBefore("\"") ?: return emptyList()
-        val url = "$mainUrl/book/ajax/chapter-pagination?csrfmiddlewaretoken=$csrfToken&book_id=$bookId&page=1&pagination=0"
+        val url =
+            "$mainUrl/book/ajax/chapter-pagination?csrfmiddlewaretoken=$csrfToken&book_id=$bookId&page=1&pagination=0"
         val response = app.get(url, headers = baseHeaders(url)).parsed<ChapterResponse>()
         val document = Jsoup.parse(response.html)
-       return document.select("a").mapNotNull { li ->
-            if(li.selectFirst("span.cost") != null) return@mapNotNull null
+        return document.select("a").mapNotNull { li ->
+            if (li.selectFirst("span.cost") != null) return@mapNotNull null
             val name = li.selectFirst("div.title")?.text() ?: ""
             val href = fixUrlNull(li.attr("href")) ?: return@mapNotNull null
             newChapterData(name, href) {
@@ -82,46 +83,50 @@ object NovelLightProvider:  MainAPI() {
         }.reversed()
     }
 
-    override suspend fun load(url: String): LoadResponse
-    {
+    override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
         val infoDiv = document.select("div.container > div.flex-content")
-        val title = document.selectFirst("header h1")?.text() ?: throw ErrorLoadingException("Title not found")
+        val title = document.selectFirst("header h1")?.text()
+            ?: throw ErrorLoadingException("Title not found")
 
         val scriptData = document.selectFirst("#comments script")?.data() ?: ""
 
         val chapters = getChapters(document)
-        return newStreamResponse(title,fixUrl(url), chapters) {
+        return newStreamResponse(title, fixUrl(url), chapters) {
             this.posterUrl = fixUrlNull(infoDiv.selectFirst("div.poster > img")?.attr("src"))
-            this.synopsis = document.select("section.text-info.section > p")?.joinToString("\n") { it.text() }
+            this.synopsis =
+                document.select("section.text-info.section > p")?.joinToString("\n") { it.text() }
 
             document.select("div.block.mini-info > a").forEach { a ->
-                if(a.text().contains("Author")){
+                if (a.text().contains("Author")) {
                     this.author = a.selectFirst("div.info")?.text() ?: ""
-                }
-                else if(a.text().contains("Status"))
+                } else if (a.text().contains("Status"))
                     setStatus(a.selectFirst("div.info")?.text())
             }
 
-            this.tags = infoDiv.selectFirst("div.block.mini-info > div > div.info")?.select("> a")?.mapNotNull {
-                it.text().trim().takeIf { text ->  !text.isEmpty() }
-            }
-            reviewData = Regex("""const OBJECT_BY_COMMENT = (\d+);""").find(scriptData)?.groupValues?.get(1) ?: ""
+            this.tags = infoDiv.selectFirst("div.block.mini-info > div > div.info")?.select("> a")
+                ?.mapNotNull {
+                    it.text().trim().takeIf { text -> !text.isEmpty() }
+                }
+            reviewData =
+                Regex("""const OBJECT_BY_COMMENT = (\d+);""").find(scriptData)?.groupValues?.get(1)
+                    ?: ""
             related = getRelated(document)
         }
     }
 
-    private fun getRelated(dc: Document): List<SearchResponse>{
-        return dc.select("section.manga-list > div.swiper-container > div.swiper-wrapper a").mapNotNull { element ->
-            val href = element.attr("href") ?: return@mapNotNull null
-            val title = element.selectFirst("div.title")?.text() ?: return@mapNotNull null
-            newSearchResponse(
-                name = title,
-                url = href
-            ) {
-                posterUrl = fixUrlNull(element.selectFirst("img")?.attr("src"))
+    private fun getRelated(dc: Document): List<SearchResponse> {
+        return dc.select("section.manga-list > div.swiper-container > div.swiper-wrapper a")
+            .mapNotNull { element ->
+                val href = element.attr("href") ?: return@mapNotNull null
+                val title = element.selectFirst("div.title")?.text() ?: return@mapNotNull null
+                newSearchResponse(
+                    name = title,
+                    url = href
+                ) {
+                    posterUrl = fixUrlNull(element.selectFirst("img")?.attr("src"))
+                }
             }
-        }
     }
 
     override suspend fun loadReviews(url: String, page: Int, data: String?): List<UserReview> {
@@ -142,6 +147,7 @@ object NovelLightProvider:  MainAPI() {
             }
         }
     }
+
     override suspend fun loadHtml(url: String): String {
         val jsonResponse = app.get(
             url = ajaxUrl + "/${url.substringAfterLast("/book/chapter/")}",
@@ -151,7 +157,7 @@ object NovelLightProvider:  MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val url = "$mainUrl/catalog/?search=${Uri.encode(query.trim()).replace("%20","+")}"
+        val url = "$mainUrl/catalog/?search=${Uri.encode(query.trim()).replace("%20", "+")}"
         val document = app.get(url).document
 
         return document.select("div.manga-grid-list > a").mapNotNull { card ->
@@ -172,6 +178,7 @@ object NovelLightProvider:  MainAPI() {
         @JsonProperty("content")
         val content: String,
     )
+
     data class ChapterResponse(
         @JsonProperty("html")
         val html: String,

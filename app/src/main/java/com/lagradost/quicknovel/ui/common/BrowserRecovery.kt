@@ -15,7 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.lagradost.quicknovel.R
 
 @Composable
-internal fun BrowserRecovery(onRetry: () -> Unit, onOpenBrowser: () -> Unit, modifier: Modifier = Modifier) {
+internal fun BrowserRecovery(
+    onRetry: () -> Unit,
+    onOpenBrowser: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),

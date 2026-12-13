@@ -32,14 +32,21 @@ class TTSKeyboardShortcutsTest {
         assertTrue(press(KeyEvent.KEYCODE_DPAD_LEFT))
         assertTrue(shortcuts.keyUp(KeyEvent.KEYCODE_DPAD_LEFT))
         assertEquals(
-            listOf(TTSKeyboardShortcuts.Action.NextSentence, TTSKeyboardShortcuts.Action.PreviousSentence),
+            listOf(
+                TTSKeyboardShortcuts.Action.NextSentence,
+                TTSKeyboardShortcuts.Action.PreviousSentence
+            ),
             actions,
         )
     }
 
     @Test
     fun disabledShortcutsLeaveSpacesAndArrowsForEditingOrNormalNavigation() {
-        for (key in listOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)) {
+        for (key in listOf(
+            KeyEvent.KEYCODE_SPACE,
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT
+        )) {
             assertFalse(press(key, enabled = false))
             assertFalse(shortcuts.keyUp(key))
         }

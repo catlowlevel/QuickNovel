@@ -27,46 +27,48 @@ class CoilImagesPlugin : AbstractMarkwonPlugin {
 
         fun cancel(disposable: Disposable)
     }
+
     companion object {
-    fun create(context: Context): CoilImagesPlugin {
-        return create(context, object : CoilStore {
-            override fun load(drawable: AsyncDrawable): ImageRequest {
-                return ImageRequest.Builder(context)
-                    .data(drawable.destination)
-                    .build()
-            }
+        fun create(context: Context): CoilImagesPlugin {
+            return create(context, object : CoilStore {
+                override fun load(drawable: AsyncDrawable): ImageRequest {
+                    return ImageRequest.Builder(context)
+                        .data(drawable.destination)
+                        .build()
+                }
 
-            override fun cancel(disposable: Disposable) {
-                disposable.dispose()
-            }
-        }, get(context))
+                override fun cancel(disposable: Disposable) {
+                    disposable.dispose()
+                }
+            }, get(context))
+        }
+
+        fun create(
+            context: Context,
+            imageLoader: ImageLoader
+        ): CoilImagesPlugin {
+            return create(context, object : CoilStore {
+                override fun load(drawable: AsyncDrawable): ImageRequest {
+                    return ImageRequest.Builder(context)
+                        .data(drawable.destination)
+                        .build()
+                }
+
+                override fun cancel(disposable: Disposable) {
+                    disposable.dispose()
+                }
+            }, imageLoader)
+        }
+
+        fun create(
+            context: Context,
+            coilStore: CoilStore,
+            imageLoader: ImageLoader
+        ): CoilImagesPlugin {
+            return CoilImagesPlugin(context, coilStore, imageLoader)
+        }
     }
 
-    fun create(
-        context: Context,
-        imageLoader: ImageLoader
-    ): CoilImagesPlugin {
-        return create(context, object : CoilStore {
-            override fun load(drawable: AsyncDrawable): ImageRequest {
-                return ImageRequest.Builder(context)
-                    .data(drawable.destination)
-                    .build()
-            }
-
-            override fun cancel(disposable: Disposable) {
-                disposable.dispose()
-            }
-        }, imageLoader)
-    }
-
-    fun create(
-        context: Context,
-        coilStore: CoilStore,
-        imageLoader: ImageLoader
-    ): CoilImagesPlugin {
-        return CoilImagesPlugin(context, coilStore, imageLoader)
-    }
-    }
     val coilAsyncDrawableLoader: CoilAsyncDrawableLoader
 
     constructor(context: Context, coilStore: CoilStore, imageLoader: ImageLoader) {

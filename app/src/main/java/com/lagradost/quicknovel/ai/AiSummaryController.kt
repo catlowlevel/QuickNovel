@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class AiSummaryKey(val provider: AiProvider, val id: String, val name: String, val model: String)
+data class AiSummaryKey(
+    val provider: AiProvider,
+    val id: String,
+    val name: String,
+    val model: String
+)
 
 sealed interface AiSummaryState {
     data object Closed : AiSummaryState
@@ -33,7 +38,7 @@ sealed interface AiSummaryState {
         val knownInputTokens: Long
             get() =
                 (if (reusedFirst == null) plan.inputTokens else 0) +
-                    following.sumOf { plan.copy(chapter = it).inputTokens }
+                        following.sumOf { plan.copy(chapter = it).inputTokens }
     }
 
     data class Running(
@@ -52,9 +57,11 @@ sealed interface AiSummaryState {
         val reused: Boolean = false,
     ) : AiSummaryState
 
-    data class Waiting(val chapter: AiChapter, val completedChapters: Int, val nextTitle: String) : AiSummaryState
+    data class Waiting(val chapter: AiChapter, val completedChapters: Int, val nextTitle: String) :
+        AiSummaryState
 
-    data class Finished(val completedChapters: Int, val reason: AiSummaryFinishReason) : AiSummaryState
+    data class Finished(val completedChapters: Int, val reason: AiSummaryFinishReason) :
+        AiSummaryState
 
     data class Failed(
         val chapter: AiChapter,
@@ -76,7 +83,8 @@ class AiSummaryController(
     val state = mutableState.asStateFlow()
     private var job: Job? = null
     private var pendingAcknowledgement: CompletableDeferred<Unit>? = null
-    @Volatile private var revision = 0L
+    @Volatile
+    private var revision = 0L
     private val results = linkedMapOf<String, AiSummaryState.Ready>()
     private var savedSettings: AiSettings? = null
     private var keySelection: Pair<AiProvider, String>? = null
@@ -107,6 +115,7 @@ class AiSummaryController(
         when (val current = state.value) {
             is AiSummaryState.Running,
             is AiSummaryState.Waiting -> true
+
             is AiSummaryState.Ready -> current.continuous
             else -> false
         }
@@ -132,7 +141,11 @@ class AiSummaryController(
                 val config = validatedAiConfig(provider, profile.config, requireModel = true)
                 mutableState.value =
                     current.copy(
-                        plan = current.plan.copy(provider = provider, profileName = profile.name, config = config)
+                        plan = current.plan.copy(
+                            provider = provider,
+                            profileName = profile.name,
+                            config = config
+                        )
                     )
             } catch (error: AiProviderException) {
                 mutableState.value =
@@ -222,6 +235,7 @@ class AiSummaryController(
                     if (!enabled && current.reusedFirst != null) {
                         AiSummaryState.Saved(current.reusedFirst)
                     } else current.copy(continuous = enabled)
+
                 else -> current
             }
         }
@@ -241,12 +255,17 @@ class AiSummaryController(
                 while (revision == token) {
                     if (!seen.add(plan.chapter.chapterId)) throw AiProviderException(AiFailure.SOURCE_CHANGED)
                     validateSummaryChapter(plan.chapter)
-                    val saved = if (first) confirmed.reusedFirst else findSaved(plan.chapter, plan.language)
+                    val saved =
+                        if (first) confirmed.reusedFirst else findSaved(plan.chapter, plan.language)
                     if (revision != token) return@launchWork
                     val result = saved ?: requestSummary(plan, token, source != null, completed)
                     if (revision != token) return@launchWork
                     val ready =
-                        result.copy(continuous = source != null, completedChapters = completed, reused = saved != null)
+                        result.copy(
+                            continuous = source != null,
+                            completedChapters = completed,
+                            reused = saved != null
+                        )
                     remember(ready)
                     val acknowledged = CompletableDeferred<Unit>()
                     pendingAcknowledgement = acknowledged
@@ -275,22 +294,31 @@ class AiSummaryController(
                             is AiNextSummaryChapter.Loaded -> {
                                 if (
                                     available.chapter.bookId != plan.chapter.bookId ||
-                                        available.chapter.chapterId == plan.chapter.chapterId
+                                    available.chapter.chapterId == plan.chapter.chapterId
                                 ) {
                                     throw AiProviderException(AiFailure.SOURCE_CHANGED)
                                 }
                                 next = available.chapter
                             }
+
                             is AiNextSummaryChapter.Waiting -> {
-                                mutableState.value = AiSummaryState.Waiting(plan.chapter, completed, available.title)
+                                mutableState.value =
+                                    AiSummaryState.Waiting(plan.chapter, completed, available.title)
                                 source.changes.first { it != before }
                             }
+
                             AiNextSummaryChapter.End -> {
                                 if (revision == token)
-                                    mutableState.value = AiSummaryState.Finished(completed, AiSummaryFinishReason.END)
+                                    mutableState.value = AiSummaryState.Finished(
+                                        completed,
+                                        AiSummaryFinishReason.END
+                                    )
                                 return@launchWork
                             }
-                            AiNextSummaryChapter.SourceChanged -> throw AiProviderException(AiFailure.SOURCE_CHANGED)
+
+                            AiNextSummaryChapter.SourceChanged -> throw AiProviderException(
+                                AiFailure.SOURCE_CHANGED
+                            )
                         }
                     }
                     if (revision != token) return@launchWork
@@ -319,7 +347,8 @@ class AiSummaryController(
         completed: Int,
     ): AiSummaryState.Ready {
         if (revision != token) throw CancellationException()
-        mutableState.value = AiSummaryState.Running(plan, continuous = continuous, completedChapters = completed)
+        mutableState.value =
+            AiSummaryState.Running(plan, continuous = continuous, completedChapters = completed)
         val output =
             api.streamSummary(plan.provider, plan.config, plan.chapter, plan.language) { count ->
                 mutableState.update { current ->

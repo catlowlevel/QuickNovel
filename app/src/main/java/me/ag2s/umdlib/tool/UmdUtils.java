@@ -1,4 +1,3 @@
-
 package me.ag2s.umdlib.tool;
 
 import java.io.BufferedInputStream;
@@ -41,7 +40,7 @@ public class UmdUtils {
      */
     public static String unicodeBytesToString(byte[] bytes) {
         //修复一些文件属性空值的问题
-        if (bytes==null){
+        if (bytes == null) {
             return "";
         }
         return new String(bytes, StandardCharsets.UTF_16LE);

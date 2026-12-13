@@ -92,6 +92,7 @@ object UIHelper {
     fun String?.html(): Spanned {
         return getHtmlText(this?.trim()?.replace("\n", "<br>") ?: return "".toSpanned())
     }
+
     fun View.isLtr() = this.layoutDirection == LAYOUT_DIRECTION_LTR
     fun View.isRtl() = this.layoutDirection == LAYOUT_DIRECTION_RTL
 
@@ -148,7 +149,7 @@ object UIHelper {
                 }
             }
 
-            if (overlayCutout ) {
+            if (overlayCutout) {
                 // Draw a black overlay over the cutout. We do this so that
                 // it doesn't use the fragment background. We want it to
                 // appear as if the screen actually ends at cutout.
@@ -273,7 +274,10 @@ object UIHelper {
         img.result?.let { drawable ->
             imageView.setImageDrawable(drawable)
         } ?: kotlin.run {
-            imageView.setImage(url, headers = mapOf(CommonHeaders.useCloudflareKillerHeader to "$requireCloudFlare"))
+            imageView.setImage(
+                url,
+                headers = mapOf(CommonHeaders.useCloudflareKillerHeader to "$requireCloudFlare")
+            )
         }
     }
 
@@ -303,7 +307,7 @@ object UIHelper {
         }
     }
 
-    fun showImage(context: Context?, drawable: AsyncDrawable, requireCloudFlare:Boolean = false) {
+    fun showImage(context: Context?, drawable: AsyncDrawable, requireCloudFlare: Boolean = false) {
         if (context == null) return
         showImageDialog(context) {
             bindImage(it, drawable, requireCloudFlare)

@@ -63,7 +63,11 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
     val state by controller.state.collectAsStateWithLifecycle()
     val editor = state.editor
     var discard by rememberSaveable { mutableStateOf(false) }
-    var showKey by remember(state.editing, editor.provider, editor.profile().id) { mutableStateOf(false) }
+    var showKey by remember(state.editing, editor.provider, editor.profile().id) {
+        mutableStateOf(
+            false
+        )
+    }
     var wantModels by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -83,7 +87,8 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
         deleting = false
     }
     LaunchedEffect(state.notice) {
-        if (state.notice is AiSettingsNotice.Failed || state.notice == AiSettingsNotice.NoModels) wantModels = false
+        if (state.notice is AiSettingsNotice.Failed || state.notice == AiSettingsNotice.NoModels) wantModels =
+            false
     }
     val config = editor.config()
     val invalidBaseUrl = config.baseUrl.isNotBlank() && aiApiBaseUrlOrNull(config.baseUrl) == null
@@ -154,7 +159,8 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
             if (state.editing)
                 Surface {
                     Row(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -170,7 +176,10 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                             enabled = editable && state.dirty && !invalidBaseUrl,
                             modifier = Modifier.weight(1f),
                         ) {
-                            if (state.saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            if (state.saving) CircularProgressIndicator(
+                                Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
                             else Text(stringResource(R.string.save))
                         }
                     }
@@ -218,7 +227,10 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editable,
                     isError = invalidBaseUrl,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        autoCorrectEnabled = false
+                    ),
                     placeholder = { Text(editor.provider.apiUrl) },
                     trailingIcon = {
                         if (config.baseUrl.isNotEmpty())
@@ -247,7 +259,10 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editable,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false
+                    ),
                     visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { showKey = !showKey }, enabled = editable) {
@@ -285,9 +300,9 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                         onClick = controller::testConnection,
                         enabled =
                             idle &&
-                                !invalidBaseUrl &&
-                                (config.apiKey.isNotBlank() || config.baseUrl.isNotBlank()) &&
-                                config.model.isNotBlank(),
+                                    !invalidBaseUrl &&
+                                    (config.apiKey.isNotBlank() || config.baseUrl.isNotBlank()) &&
+                                    config.model.isNotBlank(),
                         modifier = Modifier.weight(1f),
                     ) {
                         if (state.operation == AiSettingsOperation.TEST_CONNECTION) {
@@ -323,14 +338,25 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                     Text(stringResource(R.string.ai_discard))
                 }
             },
-            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    discard = false
+                }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.ai_delete_key)) },
-            text = { Text(stringResource(R.string.ai_delete_key_message, keyLabel(editor, editor.profile()))) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.ai_delete_key_message,
+                        keyLabel(editor, editor.profile())
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -341,7 +367,11 @@ private fun AiSettingsScreen(controller: AiSettingsController, onBack: () -> Uni
                     Text(stringResource(R.string.delete))
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    deleting = false
+                }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 }
@@ -353,7 +383,9 @@ private fun providerLabel(provider: AiProvider): String =
 @Composable
 private fun keyLabel(settings: AiSettings, profile: AiKeyProfile): String =
     profile.name.ifBlank {
-        stringResource(R.string.ai_key_number, settings.keyProfiles().indexOfFirst { it.id == profile.id } + 1)
+        stringResource(
+            R.string.ai_key_number,
+            settings.keyProfiles().indexOfFirst { it.id == profile.id } + 1)
     }
 
 @Composable
@@ -381,7 +413,9 @@ private fun AiKeyList(
     onSelect: (AiProvider, String) -> Unit,
 ) {
     val entries =
-        AiProvider.entries.flatMap { provider -> state.settings.profiles[provider].orEmpty().map { provider to it } }
+        AiProvider.entries.flatMap { provider ->
+            state.settings.profiles[provider].orEmpty().map { provider to it }
+        }
     val enabled = !state.loading && !state.saving
     LazyColumn(modifier.navigationBarsPadding(), contentPadding = PaddingValues(16.dp)) {
         if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -393,12 +427,18 @@ private fun AiKeyList(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        items(entries, key = { (provider, profile) -> "${provider.name}:${profile.id}" }) { (provider, profile) ->
-            val selected = state.settings.provider == provider && state.settings.profile().id == profile.id
+        items(
+            entries,
+            key = { (provider, profile) -> "${provider.name}:${profile.id}" }) { (provider, profile) ->
+            val selected =
+                state.settings.provider == provider && state.settings.profile().id == profile.id
             val labelSettings = state.settings.copy(provider = provider)
             val label = keyLabel(labelSettings, profile)
             val selectDescription = stringResource(R.string.ai_select_key, label)
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 RadioButton(
                     selected = selected,
                     onClick = { onSelect(provider, profile.id) },
@@ -437,7 +477,10 @@ private fun AiKeyList(
                     enabled = enabled,
                     colors = IconButtonDefaults.iconButtonColors(disabledContentColor = LocalContentColor.current),
                 ) {
-                    Icon(painterResource(R.drawable.ic_baseline_edit_24), stringResource(R.string.ai_edit_key))
+                    Icon(
+                        painterResource(R.drawable.ic_baseline_edit_24),
+                        stringResource(R.string.ai_edit_key)
+                    )
                 }
             }
         }
@@ -446,11 +489,20 @@ private fun AiKeyList(
 }
 
 @Composable
-private fun AiModelPicker(models: List<AiModel>, onDismiss: () -> Unit, onSelect: (AiModel) -> Unit) {
+private fun AiModelPicker(
+    models: List<AiModel>,
+    onDismiss: () -> Unit,
+    onSelect: (AiModel) -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered =
         remember(models, query) {
-            models.filter { it.id.contains(query.trim(), true) || it.name.contains(query.trim(), true) }
+            models.filter {
+                it.id.contains(query.trim(), true) || it.name.contains(
+                    query.trim(),
+                    true
+                )
+            }
         }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -467,7 +519,8 @@ private fun AiModelPicker(models: List<AiModel>, onDismiss: () -> Unit, onSelect
                 if (filtered.isEmpty()) Text(stringResource(R.string.ai_no_matching_models))
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(filtered, key = { it.id }) { model ->
-                        Column(Modifier.fillMaxWidth().clickable { onSelect(model) }.padding(vertical = 12.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable { onSelect(model) }
+                            .padding(vertical = 12.dp)) {
                             Text(model.name, style = MaterialTheme.typography.bodyLarge)
                             if (model.name != model.id)
                                 Text(

@@ -18,13 +18,14 @@ import java.util.concurrent.Executors
 import javax.xml.namespace.QName
 
 class ReaderPersistenceTest {
-    private fun epub(identifier: String? = "urn:uuid:book-a", title: String = "Same title") = EpubBook().apply {
-        metadata.addTitle(title)
-        metadata.addAuthor(Author("An Author"))
-        if (identifier != null) metadata.addIdentifier(Identifier("UUID", identifier))
-        addSection("Chapter 1", Resource("one.xhtml"))
-        addSection("Chapter 2", Resource("two.xhtml"))
-    }
+    private fun epub(identifier: String? = "urn:uuid:book-a", title: String = "Same title") =
+        EpubBook().apply {
+            metadata.addTitle(title)
+            metadata.addAuthor(Author("An Author"))
+            if (identifier != null) metadata.addIdentifier(Identifier("UUID", identifier))
+            addSection("Chapter 1", Resource("one.xhtml"))
+            addSection("Chapter 2", Resource("two.xhtml"))
+        }
 
     @Test
     fun replacingTheExportedFileDoesNotChangeBookIdentity() {
@@ -32,7 +33,10 @@ class ReaderPersistenceTest {
         val replaced = epub()
         assertEquals(epubPlaybackBookKey(first), epubPlaybackBookKey(replaced))
         assertNotEquals(epubPlaybackBookKey(first), epubPlaybackBookKey(epub("urn:uuid:book-b")))
-        assertNotEquals(epubPlaybackBookKey(first), epubPlaybackBookKey(epub(title = "Another title")))
+        assertNotEquals(
+            epubPlaybackBookKey(first),
+            epubPlaybackBookKey(epub(title = "Another title"))
+        )
     }
 
     @Test
@@ -61,16 +65,44 @@ class ReaderPersistenceTest {
         val stableId = epubPlaybackBookKey(epub())
         val oldUriId = ttsPlaybackBookKey("epub", "content://downloads/old-id")
         val newUriId = ttsPlaybackBookKey("epub", "content://downloads/new-id")
-        val rules = TTSWordOverrides(listOf(TTSWordOverride(find = "Li", replacement = "Lee", enabled = false)))
+        val rules = TTSWordOverrides(
+            listOf(
+                TTSWordOverride(
+                    find = "Li",
+                    replacement = "Lee",
+                    enabled = false
+                )
+            )
+        )
         val position = TTSPlaybackBookmark(4, 7, "chapter-five.xhtml", 120)
         val values = mutableMapOf(
             ttsLocalOverrideKey(oldUriId) to DataStore.mapper.writeValueAsString(rules),
             "$EPUB_TTS_POSITION/$oldUriId" to DataStore.mapper.writeValueAsString(position),
         )
-        migrateReaderPreferences(stableId, listOf(oldUriId), values::get) { key, value -> values[key] = value }
-        migrateReaderPreferences(stableId, listOf(newUriId), values::get) { key, value -> values[key] = value }
-        assertEquals(rules, DataStore.mapper.readValue(values[ttsLocalOverrideKey(stableId)], TTSWordOverrides::class.java))
-        assertEquals(position, DataStore.mapper.readValue(values["$EPUB_TTS_POSITION/$stableId"], TTSPlaybackBookmark::class.java))
+        migrateReaderPreferences(
+            stableId,
+            listOf(oldUriId),
+            values::get
+        ) { key, value -> values[key] = value }
+        migrateReaderPreferences(
+            stableId,
+            listOf(newUriId),
+            values::get
+        ) { key, value -> values[key] = value }
+        assertEquals(
+            rules,
+            DataStore.mapper.readValue(
+                values[ttsLocalOverrideKey(stableId)],
+                TTSWordOverrides::class.java
+            )
+        )
+        assertEquals(
+            position,
+            DataStore.mapper.readValue(
+                values["$EPUB_TTS_POSITION/$stableId"],
+                TTSPlaybackBookmark::class.java
+            )
+        )
         assertTrue(values.containsKey(ttsLocalOverrideKey(oldUriId)))
     }
 
@@ -84,7 +116,11 @@ class ReaderPersistenceTest {
             ttsLocalOverrideKey("old") to "old rules",
             "$EPUB_TTS_POSITION/old" to "old position",
         )
-        migrateReaderPreferences("stable", listOf("old"), values::get) { _, _ -> fail("Must preserve existing state") }
+        migrateReaderPreferences(
+            "stable",
+            listOf("old"),
+            values::get
+        ) { _, _ -> fail("Must preserve existing state") }
         assertEquals(emptyRules, values[ttsLocalOverrideKey("stable")])
         assertEquals(current, values["$EPUB_TTS_POSITION/stable"])
     }
@@ -101,7 +137,10 @@ class ReaderPersistenceTest {
     @Test
     fun readerBookmarkUsesChapterIdentityAndOriginalCharactersAcrossReordering() {
         val saved = ReaderBookmark(4, "five.xhtml", 125)
-        val restored = DataStore.mapper.readValue(DataStore.mapper.writeValueAsString(saved), ReaderBookmark::class.java)
+        val restored = DataStore.mapper.readValue(
+            DataStore.mapper.writeValueAsString(saved),
+            ReaderBookmark::class.java
+        )
         assertEquals(saved, restored)
         assertEquals(1, restored.resolveChapter(listOf("intro.xhtml", "five.xhtml")))
         assertNull(restored.resolveChapter(listOf("other.xhtml")))

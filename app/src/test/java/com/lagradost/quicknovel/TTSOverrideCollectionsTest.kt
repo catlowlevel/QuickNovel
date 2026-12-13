@@ -16,8 +16,12 @@ class TTSOverrideCollectionsTest {
         assertEquals(listOf(TTSOverrideScope.Local), base.duplicateScopes(rule, null))
         val both = base.copy(local = listOf(rule, duplicate), global = listOf(duplicate))
         assertEquals(TTSOverrideScope.entries, both.duplicateScopes(rule, TTSOverrideScope.Local))
-        assertTrue(both.duplicateScopes(rule.copy(caseSensitive = true), TTSOverrideScope.Local).isEmpty())
-        assertTrue(both.duplicateScopes(rule.copy(isRegex = true), TTSOverrideScope.Local).isEmpty())
+        assertTrue(
+            both.duplicateScopes(rule.copy(caseSensitive = true), TTSOverrideScope.Local).isEmpty()
+        )
+        assertTrue(
+            both.duplicateScopes(rule.copy(isRegex = true), TTSOverrideScope.Local).isEmpty()
+        )
     }
 
     @Test
@@ -25,9 +29,16 @@ class TTSOverrideCollectionsTest {
         val original = TTSWordOverride(find = "Li", replacement = "Lee")
         val sibling = TTSWordOverride(find = "Wu", replacement = "Woo")
         val existing = original.copy(id = "existing", replacement = "other")
-        val saved = TTSOverrideCollections(local = listOf(original, sibling), global = listOf(existing))
+        val saved =
+            TTSOverrideCollections(local = listOf(original, sibling), global = listOf(existing))
         val draft =
-            original.copy(replacement = "\$1", find = "(Li)", isRegex = true, caseSensitive = true, enabled = false)
+            original.copy(
+                replacement = "\$1",
+                find = "(Li)",
+                isRegex = true,
+                caseSensitive = true,
+                enabled = false
+            )
         val moved = saved.saveRule(draft, TTSOverrideScope.Local, TTSOverrideScope.Global)
         assertEquals(listOf(sibling), moved.local)
         assertEquals(listOf(existing, draft), moved.global)
@@ -59,7 +70,11 @@ class TTSOverrideCollectionsTest {
         val destination = source.copy(find = "Wu", replacement = "Woo")
         val moved =
             TTSOverrideCollections(local = listOf(destination), global = listOf(source))
-                .saveRule(source.copy(replacement = "edited"), TTSOverrideScope.Global, TTSOverrideScope.Local)
+                .saveRule(
+                    source.copy(replacement = "edited"),
+                    TTSOverrideScope.Global,
+                    TTSOverrideScope.Local
+                )
         assertTrue(moved.global.isEmpty())
         assertEquals(destination, moved.local.first())
         assertNotEquals(destination.id, moved.local.last().id)
@@ -72,7 +87,10 @@ class TTSOverrideCollectionsTest {
         val next = TTSWordOverride(find = "Wu", replacement = "Woo")
         val saved = TTSOverrideCollections(local = listOf(rule, next))
         val edited = rule.copy(replacement = "new")
-        assertEquals(listOf(edited, next), saved.saveRule(edited, TTSOverrideScope.Local, TTSOverrideScope.Local).local)
+        assertEquals(
+            listOf(edited, next),
+            saved.saveRule(edited, TTSOverrideScope.Local, TTSOverrideScope.Local).local
+        )
         val added = saved.saveRule(next, null, TTSOverrideScope.Global)
         assertEquals(saved.local, added.local)
         assertEquals(listOf(next), added.global)
@@ -93,10 +111,10 @@ class TTSOverrideCollectionsTest {
         val global = TTSWordOverride(find = "(Li)", replacement = "Lee", isRegex = true)
         val base = TTSOverrideCollections(global = listOf(global))
         for (local in
-            listOf(
-                global.copy(id = "local-disabled", replacement = "local", enabled = false),
-                global.copy(id = "local-invalid", replacement = "\$2"),
-            )) {
+        listOf(
+            global.copy(id = "local-disabled", replacement = "local", enabled = false),
+            global.copy(id = "local-invalid", replacement = "\$2"),
+        )) {
             val collections = base.copy(local = listOf(local))
             assertFalse(collections.overridesGlobal(global))
             assertEquals("Lee", TTSOverrideEngine(collections.effectiveRules()).replace("Li"))
@@ -112,21 +130,32 @@ class TTSOverrideCollectionsTest {
         val regex = TTSWordOverride(find = "A", replacement = "regex", isRegex = true)
         val last = TTSWordOverride(find = "C", replacement = "D")
         val collections =
-            TTSOverrideCollections(local = listOf(first, second), global = listOf(duplicate, strict, regex, last))
+            TTSOverrideCollections(
+                local = listOf(first, second),
+                global = listOf(duplicate, strict, regex, last)
+            )
         assertEquals(listOf(first, second, strict, regex, last), collections.effectiveRules())
         assertEquals("D", TTSOverrideEngine(collections.effectiveRules()).replace("A"))
     }
 
     @Test
     fun copyingAGlobalRuleCreatesAnIndependentLocalRuleWithAllOptionsPreserved() {
-        val global = TTSWordOverride(find = "(Li)", replacement = "\$1 Lee", isRegex = true, caseSensitive = true)
+        val global = TTSWordOverride(
+            find = "(Li)",
+            replacement = "\$1 Lee",
+            isRegex = true,
+            caseSensitive = true
+        )
         val original = TTSOverrideCollections(global = listOf(global))
         val copied = original.transfer(global.id, TTSOverrideScope.Global, copy = true)
         val local = copied.local.single()
         assertEquals(listOf(global), copied.global)
         assertNotEquals(global.id, local.id)
         assertEquals(global.copy(id = local.id), local)
-        val edited = copied.withRules(TTSOverrideScope.Local, copied.local.withRule(local.copy(replacement = "local")))
+        val edited = copied.withRules(
+            TTSOverrideScope.Local,
+            copied.local.withRule(local.copy(replacement = "local"))
+        )
         assertEquals("local", TTSOverrideEngine(edited.effectiveRules()).replace("Li"))
         assertEquals(global, edited.global.single())
         assertTrue(original.local.isEmpty())
@@ -164,12 +193,26 @@ class TTSOverrideCollectionsTest {
         val b = ttsPlaybackBookKey("quick", "Provider B", "Author", "Same Title")
         val values =
             mapOf(
-                EPUB_TTS_WORD_OVERRIDES to DataStore.mapper.writeValueAsString(TTSWordOverrides(listOf(global))),
-                ttsLocalOverrideKey(a) to DataStore.mapper.writeValueAsString(TTSWordOverrides(listOf(local))),
+                EPUB_TTS_WORD_OVERRIDES to DataStore.mapper.writeValueAsString(
+                    TTSWordOverrides(
+                        listOf(global)
+                    )
+                ),
+                ttsLocalOverrideKey(a) to DataStore.mapper.writeValueAsString(
+                    TTSWordOverrides(
+                        listOf(local)
+                    )
+                ),
             )
+
         fun load(bookId: String): TTSOverrideCollections {
             fun rules(key: String) =
-                values[key]?.let { DataStore.mapper.readValue(it, TTSWordOverrides::class.java).rules }.orEmpty()
+                values[key]?.let {
+                    DataStore.mapper.readValue(
+                        it,
+                        TTSWordOverrides::class.java
+                    ).rules
+                }.orEmpty()
             return TTSOverrideCollections(
                 local = rules(ttsLocalOverrideKey(bookId)),
                 global = rules(EPUB_TTS_WORD_OVERRIDES),

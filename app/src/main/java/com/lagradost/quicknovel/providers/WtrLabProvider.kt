@@ -246,13 +246,14 @@ object WtrLabProvider : MainAPI() {
 
     override suspend fun loadHtml(url: String): String? {
         val urlWithService = if (url.contains("?")) "$url&service=web" else "$url?service=web"
-        repeat(3){
+        repeat(3) {
             try {
                 val chapter = getChapterText(urlWithService)
                 return chapter
             } catch (e: Exception) {
                 CookiesUtils.clearCookiesForHost(mainUrl.toHttpUrl())
-                WebViewResolver(scriptToFinish = """
+                WebViewResolver(
+                    scriptToFinish = """
                              (function() {
                                  clearInterval(checkInterval);
                                  var checkInterval = setInterval(function() {
@@ -265,7 +266,8 @@ object WtrLabProvider : MainAPI() {
                                  }, 1000);
                                  setTimeout(function() { clearInterval(checkInterval); }, 30000);
                              })();
-                         """.trimIndent()).getHtml(
+                         """.trimIndent()
+                ).getHtml(
                     url = urlWithService,
                 )
             }
@@ -273,7 +275,7 @@ object WtrLabProvider : MainAPI() {
         return null
     }
 
-    private suspend fun getChapterText(url:String): String{
+    private suspend fun getChapterText(url: String): String {
         val doc = app.get(url).document
         val jsonNode = doc.selectFirst("#__NEXT_DATA__")
         val json = jsonNode?.data() ?: throw ErrorLoadingException("No content")
@@ -294,6 +296,7 @@ object WtrLabProvider : MainAPI() {
         val paragraphs = decryptContent(root.data.data.body)
         return paragraphs.joinToString(separator = "") { "<p>$it</p>" }
     }
+
     fun decryptContent(encryptedText: String): List<String> {
         if (encryptedText.isEmpty()) return emptyList()
 

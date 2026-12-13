@@ -74,7 +74,12 @@ class TTSUpcomingBlurTest {
                 TTSBlurRange(10, 50),
                 range(status = status, current = sentence.copy(startChar = 90, endChar = 100)),
             )
-            assertNull(range(status = status, current = sentence.copy(startChar = 131, endChar = 140)))
+            assertNull(
+                range(
+                    status = status,
+                    current = sentence.copy(startChar = 131, endChar = 140)
+                )
+            )
         }
     }
 
@@ -82,7 +87,14 @@ class TTSUpcomingBlurTest {
     fun pronunciationReplacementsCannotMoveTheBlurBoundaryInTheDisplayedBook() {
         val original = TTSHelper.TTSLine("Li.", 100, 103, 4)
         val spoken =
-            TTSOverrideEngine(listOf(TTSWordOverride(find = "Li", replacement = "A much longer pronunciation")))
+            TTSOverrideEngine(
+                listOf(
+                    TTSWordOverride(
+                        find = "Li",
+                        replacement = "A much longer pronunciation"
+                    )
+                )
+            )
                 .prepare(original)!!
         assertEquals(103, spoken.endChar)
         assertEquals(TTSBlurRange(13, 50), range(current = original))
@@ -95,7 +107,11 @@ class TTSUpcomingBlurTest {
         val spoken = "Read😀."
         val blur =
             range(
-                current = sentence.copy(speakOutMsg = spoken, startChar = 0, endChar = spoken.length),
+                current = sentence.copy(
+                    speakOutMsg = spoken,
+                    startChar = 0,
+                    endChar = spoken.length
+                ),
                 start = 0,
                 end = text.length,
             )!!

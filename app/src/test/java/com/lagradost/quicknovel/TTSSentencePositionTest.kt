@@ -6,9 +6,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TTSSentencePositionTest {
-    private fun move(position: TTSSentencePosition, offset: Int, vararg lengths: Int) = runBlocking {
-        position.movedBy(offset, lengths.size) { lengths[it] }
-    }
+    private fun move(position: TTSSentencePosition, offset: Int, vararg lengths: Int) =
+        runBlocking {
+            position.movedBy(offset, lengths.size) { lengths[it] }
+        }
 
     @Test
     fun movesRelativeToTheSelectedSentenceInEitherDirection() {
@@ -36,8 +37,14 @@ class TTSSentencePositionTest {
 
     @Test
     fun clampsAtTheFirstAndLastSpeakableSentencesIncludingEmptyEndChapters() {
-        assertEquals(TTSSentencePosition(1, 0), move(TTSSentencePosition(1, 1), Int.MIN_VALUE, 0, 3, 0))
-        assertEquals(TTSSentencePosition(1, 2), move(TTSSentencePosition(1, 1), Int.MAX_VALUE, 0, 3, 0))
+        assertEquals(
+            TTSSentencePosition(1, 0),
+            move(TTSSentencePosition(1, 1), Int.MIN_VALUE, 0, 3, 0)
+        )
+        assertEquals(
+            TTSSentencePosition(1, 2),
+            move(TTSSentencePosition(1, 1), Int.MAX_VALUE, 0, 3, 0)
+        )
     }
 
     @Test

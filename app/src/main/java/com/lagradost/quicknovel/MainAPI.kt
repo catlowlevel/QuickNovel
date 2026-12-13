@@ -47,7 +47,8 @@ abstract class MainAPI {
             map[CommonHeaders.cloudflareKillerWaitSelectorHeader] = waitSelector
         }
         if (waitScript != null) {
-            map[CommonHeaders.cloudflareKillerWaitScriptHeader] = waitScript.replace(Regex("\\s+"), " ")
+            map[CommonHeaders.cloudflareKillerWaitScriptHeader] =
+                waitScript.replace(Regex("\\s+"), " ")
         }
         return map
     }
@@ -79,7 +80,7 @@ abstract class MainAPI {
     open suspend fun loadReviews(
         url: String,
         page: Int,
-        data : String?,
+        data: String?,
     ): List<UserReview> {
         throw NotImplementedError()
     }
@@ -181,14 +182,18 @@ data class UserReview(
     var ratings: List<Pair<Int, String>>? = null,
     var date: String? = null,
     var avatarHeaders: Map<String, String>? = null,
-    var containsSpoilers : Boolean = false,
+    var containsSpoilers: Boolean = false,
 ) {
-    var score get() = Score.fromOld(this.rating)
+    var score
+        get() = Score.fromOld(this.rating)
         set(value) {
             this.rating = value?.toOld()
         }
-    var scores get() = ratings?.map { (score, text) -> Score.fromOld(score) to text }
-        set(value) { ratings = value?.map { (score, text) -> score!!.toOld() to text } }
+    var scores
+        get() = ratings?.map { (score, text) -> Score.fromOld(score) to text }
+        set(value) {
+            ratings = value?.map { (score, text) -> score!!.toOld() to text }
+        }
 }
 /*
 data class MainPageResponse(
@@ -215,7 +220,8 @@ data class SearchResponse(
     var tags: List<String>? = null,
     var contentWarnings: List<String>? = null,
 ) {
-    var score get() = Score.fromOld(this.rating)
+    var score
+        get() = Score.fromOld(this.rating)
         set(value) {
             this.rating = value?.toOld()
         }
@@ -248,7 +254,7 @@ fun MainAPI.newReview(
         review = content
     )
     builder.initializer()
-    if(fix) {
+    if (fix) {
         builder.avatarUrl = fixUrlNull(builder.avatarUrl)
     }
     builder.avatarHeaders = fixPosterHeaders(builder.avatarHeaders)
@@ -304,11 +310,12 @@ interface LoadResponse {
     val image: UiImage? get() = img(url = posterUrl, headers = posterHeaders)
     val apiName: String
     var related: List<SearchResponse>?
-    var reviewData : String?
+    var reviewData: String?
     val isImported: Boolean get() = (apiName == IMPORT_SOURCE || apiName == IMPORT_SOURCE_PDF)
     var slopStatus: SlopStatus?
 
-    var score get() = Score.fromOld(this.rating)
+    var score
+        get() = Score.fromOld(this.rating)
         set(value) {
             this.rating = value?.toOld()
         }
@@ -572,6 +579,7 @@ value class Score private constructor(
 
     companion object {
         const val MAX: Int = 1000_000_000
+
         //const val MIN: Int = 0
         const val MAX_ZEROS: Int = 9
         //private const val TAG: String = "Score"

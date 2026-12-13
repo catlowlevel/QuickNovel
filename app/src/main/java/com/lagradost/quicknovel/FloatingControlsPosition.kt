@@ -23,7 +23,14 @@ private constructor(val left: Float, val top: Float, val width: Float, val heigh
         x.coerceIn(left, left + width) to y.coerceIn(top, top + height)
 
     companion object {
-        fun forArea(left: Float, top: Float, right: Float, bottom: Float, panelWidth: Float, panelHeight: Float) =
+        fun forArea(
+            left: Float,
+            top: Float,
+            right: Float,
+            bottom: Float,
+            panelWidth: Float,
+            panelHeight: Float
+        ) =
             FloatingControlsBounds(
                 left,
                 top,

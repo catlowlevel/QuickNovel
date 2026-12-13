@@ -10,9 +10,11 @@ import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
 class AiSummaryCacheControllerTest {
-    @get:Rule val temp = TemporaryFolder()
+    @get:Rule
+    val temp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-    private val chapter = AiChapter("book", "chapter-4", "Novel", "Chapter 4", "Original chapter text.")
+    private val chapter =
+        AiChapter("book", "chapter-4", "Novel", "Chapter 4", "Original chapter text.")
 
     private class Store : AiSettingsPersistence {
         var loads = 0
@@ -64,28 +66,32 @@ class AiSummaryCacheControllerTest {
     }
 
     @Test
-    fun generationSurvivesControllerRestartAndOfflineReuseDoesNotReadCredentialsOrCallTheApi() = runBlocking {
-        val directory = temp.newFolder()
-        val api = Api()
-        val first = AiSummaryController(scope, Store(), api, FileAiSummaryCache(directory))
-        first.open(chapter, "en")
-        first.await<AiSummaryState.Confirm>()
-        first.generate()
-        assertFalse(first.await<AiSummaryState.Ready>().cacheWriteFailed)
-        first.close()
-        val offline = Store().apply { fail = true }
-        val reopened = AiSummaryController(scope, offline, api, FileAiSummaryCache(directory))
-        reopened.open(chapter, "en")
-        assertEquals("Generated recap", reopened.await<AiSummaryState.Saved>().result.output.text)
-        assertEquals(0, offline.loads)
-        assertEquals(1, api.calls)
-        reopened.generate()
-        assertTrue(reopened.state.value is AiSummaryState.Saved)
-        reopened.reuse()
-        assertEquals("Generated recap", reopened.await<AiSummaryState.Ready>().output.text)
-        assertEquals(0, offline.loads)
-        assertEquals(1, api.calls)
-    }
+    fun generationSurvivesControllerRestartAndOfflineReuseDoesNotReadCredentialsOrCallTheApi() =
+        runBlocking {
+            val directory = temp.newFolder()
+            val api = Api()
+            val first = AiSummaryController(scope, Store(), api, FileAiSummaryCache(directory))
+            first.open(chapter, "en")
+            first.await<AiSummaryState.Confirm>()
+            first.generate()
+            assertFalse(first.await<AiSummaryState.Ready>().cacheWriteFailed)
+            first.close()
+            val offline = Store().apply { fail = true }
+            val reopened = AiSummaryController(scope, offline, api, FileAiSummaryCache(directory))
+            reopened.open(chapter, "en")
+            assertEquals(
+                "Generated recap",
+                reopened.await<AiSummaryState.Saved>().result.output.text
+            )
+            assertEquals(0, offline.loads)
+            assertEquals(1, api.calls)
+            reopened.generate()
+            assertTrue(reopened.state.value is AiSummaryState.Saved)
+            reopened.reuse()
+            assertEquals("Generated recap", reopened.await<AiSummaryState.Ready>().output.text)
+            assertEquals(0, offline.loads)
+            assertEquals(1, api.calls)
+        }
 
     @Test
     fun cacheMissesStillRequireConfirmationAndNeverStartPaidRequestsAutomatically() = runBlocking {
@@ -151,7 +157,8 @@ class AiSummaryCacheControllerTest {
     @Test
     fun unwritableCacheStillReturnsThePaidOutputWithAVisibleSaveFailureFlag() = runBlocking {
         val api = Api()
-        val controller = AiSummaryController(scope, Store(), api, FileAiSummaryCache(temp.newFile()))
+        val controller =
+            AiSummaryController(scope, Store(), api, FileAiSummaryCache(temp.newFile()))
         controller.open(chapter, "en")
         controller.await<AiSummaryState.Confirm>()
         controller.generate()
@@ -162,24 +169,25 @@ class AiSummaryCacheControllerTest {
     }
 
     @Test
-    fun cancellingSavedSummaryChoiceLeavesTheCacheAvailableWithoutApplyingOrRegenerating() = runBlocking {
-        val cache = FileAiSummaryCache(temp.newFolder())
-        cache.save(record())
-        val store = Store()
-        val api = Api()
-        val controller = AiSummaryController(scope, store, api, cache)
-        controller.open(chapter, "en")
-        controller.await<AiSummaryState.Saved>()
-        controller.close()
-        controller.reuse()
-        controller.regenerate()
-        assertEquals(AiSummaryState.Closed, controller.state.value)
-        assertEquals(record().output, cache.load(chapter, "en")!!.output)
-        assertEquals(0, store.loads)
-        assertEquals(0, api.calls)
-        controller.open(chapter, "en")
-        assertEquals("Saved recap", controller.await<AiSummaryState.Saved>().result.output.text)
-    }
+    fun cancellingSavedSummaryChoiceLeavesTheCacheAvailableWithoutApplyingOrRegenerating() =
+        runBlocking {
+            val cache = FileAiSummaryCache(temp.newFolder())
+            cache.save(record())
+            val store = Store()
+            val api = Api()
+            val controller = AiSummaryController(scope, store, api, cache)
+            controller.open(chapter, "en")
+            controller.await<AiSummaryState.Saved>()
+            controller.close()
+            controller.reuse()
+            controller.regenerate()
+            assertEquals(AiSummaryState.Closed, controller.state.value)
+            assertEquals(record().output, cache.load(chapter, "en")!!.output)
+            assertEquals(0, store.loads)
+            assertEquals(0, api.calls)
+            controller.open(chapter, "en")
+            assertEquals("Saved recap", controller.await<AiSummaryState.Saved>().result.output.text)
+        }
 
     @Test
     fun missingCredentialsOnRegenerationKeepTheSavedSummaryReusable() = runBlocking {

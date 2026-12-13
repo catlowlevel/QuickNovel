@@ -14,7 +14,7 @@ import com.lagradost.quicknovel.newEpubResponse
 import com.lagradost.quicknovel.newSearchResponse
 import org.jsoup.nodes.Document
 
-object PlanetaEpubProvider :  MainAPI() {
+object PlanetaEpubProvider : MainAPI() {
     override val name = "PlanetaEpub"
     override val mainUrl = "https://www.planetaepub.com"
     override val iconId = R.drawable.icon_planetaepub
@@ -96,35 +96,37 @@ object PlanetaEpubProvider :  MainAPI() {
         mainCategory: String?,
         orderBy: String?,
         tag: String?
-    ): HeadMainPageResponse
-    {
-        val url = "$mainUrl${if(mainCategory.isNullOrEmpty()) "" else "/categoria/$mainCategory"}/page/$page/"
+    ): HeadMainPageResponse {
+        val url =
+            "$mainUrl${if (mainCategory.isNullOrEmpty()) "" else "/categoria/$mainCategory"}/page/$page/"
         val document = app.get(url).document
 
-        val returnValue = document.select("main.content > div > div.post-list > div > article").mapNotNull { card ->
-            val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
-            val title = card.selectFirst("h2")?.text() ?: return@mapNotNull null
-            newSearchResponse(
-                name = title,
-                url = href
-            ) {
-                posterUrl = card.selectFirst("img")?.attr("src")?.replace("-600x340","")
+        val returnValue = document.select("main.content > div > div.post-list > div > article")
+            .mapNotNull { card ->
+                val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
+                val title = card.selectFirst("h2")?.text() ?: return@mapNotNull null
+                newSearchResponse(
+                    name = title,
+                    url = href
+                ) {
+                    posterUrl = card.selectFirst("img")?.attr("src")?.replace("-600x340", "")
+                }
             }
-        }
         return HeadMainPageResponse(url, returnValue)
     }
 
 
-
-    private fun getDownloadLink(document: Document): String?{
-        val script = document.selectFirst("#content > div:nth-child(2) > article > div > div.entry.themeform > div.entry-inner > script")
-            ?.data() ?: return null
+    private fun getDownloadLink(document: Document): String? {
+        val script =
+            document.selectFirst("#content > div:nth-child(2) > article > div > div.entry.themeform > div.entry-inner > script")
+                ?.data() ?: return null
 
         val regex = Regex("""window\.location\.href\s*=\s*"([^"]+)"""")
         val match = regex.find(script)
 
         return match?.groupValues?.getOrNull(1)
     }
+
     private fun extract(url: String, name: String): DownloadLinkType {
         return if (url.contains(".epub")) {
             DownloadLink(
@@ -140,21 +142,23 @@ object PlanetaEpubProvider :  MainAPI() {
         }
     }
 
-    override suspend fun load(url: String): LoadResponse
-    {
+    override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
         val titleContent = document.selectFirst("h1")?.text()
         val title = titleContent?.substringBeforeLast("–") ?: throw Exception("Title not found")
         val chapters = extract(getDownloadLink(document) ?: "", title)
 
-        return newEpubResponse(title,fixUrl(url), listOf(chapters)) {
+        return newEpubResponse(title, fixUrl(url), listOf(chapters)) {
             this.posterUrl = document.selectFirst("div.image-container > img")?.attr("src")
-            this.synopsis =  document.selectFirst("#content > div:nth-child(2) > article > div > div.entry.themeform > div.entry-inner > div.descripcion-libro-premium > div:nth-child(2) > p")?.text() ?: ""
+            this.synopsis =
+                document.selectFirst("#content > div:nth-child(2) > article > div > div.entry.themeform > div.entry-inner > div.descripcion-libro-premium > div:nth-child(2) > p")
+                    ?.text() ?: ""
             this.author = titleContent.substringAfterLast("–")
             related = getRelated(document)
         }
     }
-    private fun getRelated(dc: Document): List<SearchResponse>{
+
+    private fun getRelated(dc: Document): List<SearchResponse> {
         return dc.select("div#alxposts-2 > ul > li").mapNotNull { element ->
             val href = element.selectFirst("a")?.attr("href") ?: return@mapNotNull null
             val title = element.selectFirst("p.post-item-title")?.text() ?: return@mapNotNull null
@@ -162,27 +166,26 @@ object PlanetaEpubProvider :  MainAPI() {
                 name = title,
                 url = href
             ) {
-                posterUrl = element.selectFirst("img")?.attr("src")?.replace("-520x245","")
+                posterUrl = element.selectFirst("img")?.attr("src")?.replace("-520x245", "")
             }
         }
     }
 
 
-
-
     override suspend fun search(query: String): List<SearchResponse> {
-        val url = "$mainUrl/?s=${Uri.encode(query).replace("%20","+")}"
+        val url = "$mainUrl/?s=${Uri.encode(query).replace("%20", "+")}"
         val document = app.get(url).document
 
-        return document.select("main.content > div > div.post-list > div > article").mapNotNull { card ->
-            val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
-            val title = card.selectFirst("h2")?.text() ?: return@mapNotNull null
-            newSearchResponse(
-                name = title,
-                url = href
-            ) {
-                posterUrl = card.selectFirst("img")?.attr("src")?.replace("-600x340","")
+        return document.select("main.content > div > div.post-list > div > article")
+            .mapNotNull { card ->
+                val href = card.selectFirst("a")?.attr("href") ?: return@mapNotNull null
+                val title = card.selectFirst("h2")?.text() ?: return@mapNotNull null
+                newSearchResponse(
+                    name = title,
+                    url = href
+                ) {
+                    posterUrl = card.selectFirst("img")?.attr("src")?.replace("-600x340", "")
+                }
             }
-        }
     }
 }

@@ -23,7 +23,7 @@ fun perfToMode(perf: String?) =
         else -> CloudStreamThemeMode.Dark
     }
 
-fun perfToColor(perf : String?) = when (perf) {
+fun perfToColor(perf: String?) = when (perf) {
     "Normal" -> CloudStreamPrimaryColor.NORMAL
     "Blue" -> CloudStreamPrimaryColor.BLUE
     "Purple" -> CloudStreamPrimaryColor.PURPLE

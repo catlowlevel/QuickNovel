@@ -35,7 +35,11 @@ object ColorPickerDefaults {
      * @param modifier The modifier for the thumb
      */
     @Composable
-    fun Thumb(color: Color, interactionSource: MutableInteractionSource, modifier: Modifier = Modifier) {
+    fun Thumb(
+        color: Color,
+        interactionSource: MutableInteractionSource,
+        modifier: Modifier = Modifier
+    ) {
         val isPressed by interactionSource.collectIsPressedAsState()
         val isDragged by interactionSource.collectIsDraggedAsState()
         val radius by animateDpAsState(

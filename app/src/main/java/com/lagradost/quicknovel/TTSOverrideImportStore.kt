@@ -28,7 +28,9 @@ internal class TTSOverrideImportStore(
                 (value as? String)?.let { key to it }
             }.toMap()
         },
-        write = { key, value -> context.applicationContext.getSharedPrefs().edit().putString(key, value).apply() },
+        write = { key, value ->
+            context.applicationContext.getSharedPrefs().edit().putString(key, value).apply()
+        },
         onCommitted = onCommitted,
         reportError = ::logError,
     )
@@ -37,8 +39,17 @@ internal class TTSOverrideImportStore(
         require(info.bookId == bookId)
         val key = "$TTS_OVERRIDE_BOOKS/$bookId"
         val old = snapshot()[key]
-        val previous = old?.let { runCatching { DataStore.mapper.readValue(it, TTSOverrideBookInfo::class.java) }.getOrNull() }
-        val registered = info.copy(aliases = (previous?.aliases.orEmpty() + info.aliases).filter { it != bookId }.distinct())
+        val previous = old?.let {
+            runCatching {
+                DataStore.mapper.readValue(
+                    it,
+                    TTSOverrideBookInfo::class.java
+                )
+            }.getOrNull()
+        }
+        val registered =
+            info.copy(aliases = (previous?.aliases.orEmpty() + info.aliases).filter { it != bookId }
+                .distinct())
         val json = DataStore.mapper.writeValueAsString(registered)
         if (json != old) write(key, json)
     }
@@ -52,13 +63,19 @@ internal class TTSOverrideImportStore(
 
     fun current(): TTSOverrideCollections = collections(snapshot())
 
-    fun commit(expected: TTSOverrideCollections, local: List<TTSWordOverride>): TTSOverrideImportCommit = synchronized(ttsOverrideWriteLock) {
+    fun commit(
+        expected: TTSOverrideCollections,
+        local: List<TTSWordOverride>
+    ): TTSOverrideImportCommit = synchronized(ttsOverrideWriteLock) {
         val current = runCatching { current() }.getOrElse { return TTSOverrideImportCommit.Failed }
         if (current != expected) return TTSOverrideImportCommit.Changed(current)
         if (local == current.local) return TTSOverrideImportCommit.Saved(current)
         if (local.any { it.validationError() != null && it !in current.local }) return TTSOverrideImportCommit.Failed
         try {
-            write(ttsLocalOverrideKey(bookId), DataStore.mapper.writeValueAsString(TTSWordOverrides(local)))
+            write(
+                ttsLocalOverrideKey(bookId),
+                DataStore.mapper.writeValueAsString(TTSWordOverrides(local))
+            )
         } catch (error: Exception) {
             reportError(error)
             return TTSOverrideImportCommit.Failed

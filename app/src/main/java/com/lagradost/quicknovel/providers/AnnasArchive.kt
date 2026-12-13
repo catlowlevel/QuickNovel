@@ -140,7 +140,8 @@ object AnnasArchive : MainAPI() {
         var slowLink: String? = null
 
         return newEpubResponse(
-            name = document.selectFirst("div.text-2xl")?.ownText() ?: throw ErrorLoadingException("No title found"),
+            name = document.selectFirst("div.text-2xl")?.ownText()
+                ?: throw ErrorLoadingException("No title found"),
             url = url,
             links = document.select("ul.mb-4 > li").mapNotNull { element ->
                 val link = fixUrlNull(element.selectFirst("a.js-download-link")?.attr("href"))

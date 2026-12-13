@@ -13,9 +13,9 @@
         android:paddingEnd="?android:attr/listPreferredItemPaddingEnd" /> android:background="?attr/bitDarkerGrayBackground"-->
 
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        xmlns:app="http://schemas.android.com/apk/res-auto"
-        android:id="@android:id/text1"
-        style="@style/CheckLabel"
-        app:drawableStartCompat="@drawable/ic_baseline_arrow_downward_24"
-        tools:text="hello" />
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@android:id/text1"
+    style="@style/CheckLabel"
+    app:drawableStartCompat="@drawable/ic_baseline_arrow_downward_24"
+    tools:text="hello" />

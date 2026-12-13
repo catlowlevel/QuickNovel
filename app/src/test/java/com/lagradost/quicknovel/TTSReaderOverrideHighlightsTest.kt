@@ -22,7 +22,10 @@ class TTSReaderOverrideHighlightsTest {
         highlights.updateRules(listOf(TTSWordOverride(find = "Li", replacement = "Lee")))
         val first = TTSHelper.TTSLine("Li", 100, 102, 4)
         val other = TTSHelper.TTSLine("Wu", 100, 102, 5)
-        assertEquals(listOf(TTSOverrideMatch(0, 2)), highlights.forParagraph(listOf(first, other), 4, 100, 102))
+        assertEquals(
+            listOf(TTSOverrideMatch(0, 2)),
+            highlights.forParagraph(listOf(first, other), 4, 100, 102)
+        )
         assertTrue(highlights.forParagraph(listOf(first, other), 5, 100, 102).isEmpty())
         assertTrue(highlights.forParagraph(listOf(first, other), 4, 110, 120).isEmpty())
     }
@@ -30,10 +33,24 @@ class TTSReaderOverrideHighlightsTest {
     @Test
     fun matchesAreClippedToTheirRowWithoutChangingSentenceCoordinates() {
         val highlights = TTSReaderOverrideHighlights()
-        highlights.updateRules(listOf(TTSWordOverride(find = "(Li) (Wei)", replacement = "\$2 \$1", isRegex = true)))
+        highlights.updateRules(
+            listOf(
+                TTSWordOverride(
+                    find = "(Li) (Wei)",
+                    replacement = "\$2 \$1",
+                    isRegex = true
+                )
+            )
+        )
         val line = TTSHelper.TTSLine("Li Wei", 100, 106, 2)
-        assertEquals(listOf(TTSOverrideMatch(0, 3)), highlights.forParagraph(listOf(line), 2, 100, 103))
-        assertEquals(listOf(TTSOverrideMatch(0, 2)), highlights.forParagraph(listOf(line), 2, 104, 106))
+        assertEquals(
+            listOf(TTSOverrideMatch(0, 3)),
+            highlights.forParagraph(listOf(line), 2, 100, 103)
+        )
+        assertEquals(
+            listOf(TTSOverrideMatch(0, 2)),
+            highlights.forParagraph(listOf(line), 2, 104, 106)
+        )
         assertEquals(100, line.startChar)
         assertEquals(106, line.endChar)
     }
@@ -41,10 +58,19 @@ class TTSReaderOverrideHighlightsTest {
     @Test
     fun matchingUsesPlaybackSentenceBoundariesAndAnchorsInsteadOfTheWholeParagraph() {
         val highlights = TTSReaderOverrideHighlights()
-        val lines = listOf(TTSHelper.TTSLine("Li.", 100, 103, 2), TTSHelper.TTSLine("Wei.", 104, 108, 2))
+        val lines =
+            listOf(TTSHelper.TTSLine("Li.", 100, 103, 2), TTSHelper.TTSLine("Wei.", 104, 108, 2))
         highlights.updateRules(listOf(TTSWordOverride(find = "Li. Wei.", replacement = "combined")))
         assertTrue(highlights.forParagraph(lines, 2, 100, 108).isEmpty())
-        highlights.updateRules(listOf(TTSWordOverride(find = "^Wei", replacement = "Way", isRegex = true)))
+        highlights.updateRules(
+            listOf(
+                TTSWordOverride(
+                    find = "^Wei",
+                    replacement = "Way",
+                    isRegex = true
+                )
+            )
+        )
         assertEquals(listOf(TTSOverrideMatch(4, 7)), highlights.forParagraph(lines, 2, 100, 108))
     }
 
@@ -55,7 +81,10 @@ class TTSReaderOverrideHighlightsTest {
         val text = "-Li spoke."
         val lines = TTSHelper.ttsParseText(text, 2)
         assertEquals(text, lines.single().speakOutMsg)
-        assertEquals(listOf(TTSOverrideMatch(1, 3)), highlights.forParagraph(lines, 2, 0, text.length))
+        assertEquals(
+            listOf(TTSOverrideMatch(1, 3)),
+            highlights.forParagraph(lines, 2, 0, text.length)
+        )
     }
 
     @Test

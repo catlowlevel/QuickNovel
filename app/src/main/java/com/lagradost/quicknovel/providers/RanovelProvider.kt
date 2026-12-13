@@ -2,7 +2,7 @@ package com.lagradost.quicknovel.providers
 
 import com.lagradost.quicknovel.R
 
-object RanovelProvider: MeioNovelAPI() {
+object RanovelProvider : MeioNovelAPI() {
     override val name = "Ranovel"
     override val mainUrl = "https://ranovel.com"
     override val lang = "en"

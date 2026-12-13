@@ -10,38 +10,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TTSSentenceStartsTest {
-    private fun line(index: Int, start: Int = 0) = TTSHelper.TTSLine("A quiet harbor.", start, start + 14, index)
+    private fun line(index: Int, start: Int = 0) =
+        TTSHelper.TTSLine("A quiet harbor.", start, start + 14, index)
 
     @Test
-    fun returningCollectorGetsLatestBackgroundSentenceOnceAndDoesNotReplayIntermediateOnes() = runBlocking {
-        val starts = TTSSentenceStarts()
-        val cursor = TTSSentenceStartCursor()
-        val centered = mutableListOf<TTSHelper.TTSLine>()
-        fun collect() =
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                starts.latest.filterNotNull().collect { cursor.take(it)?.let(centered::add) }
-            }
-        val first = line(3)
-        val skippedWhileAway = line(3, 15)
-        val current = line(4)
-        val foreground = collect()
-        starts.started(first)
-        yield()
-        assertEquals(listOf(first), centered)
-        foreground.cancelAndJoin()
+    fun returningCollectorGetsLatestBackgroundSentenceOnceAndDoesNotReplayIntermediateOnes() =
+        runBlocking {
+            val starts = TTSSentenceStarts()
+            val cursor = TTSSentenceStartCursor()
+            val centered = mutableListOf<TTSHelper.TTSLine>()
+            fun collect() =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    starts.latest.filterNotNull().collect { cursor.take(it)?.let(centered::add) }
+                }
 
-        // The reader has no resumed lifecycle collector while narration continues at Home.
-        starts.started(skippedWhileAway)
-        starts.started(current)
-        val returned = collect()
-        assertEquals(listOf(first, current), centered)
-        returned.cancelAndJoin()
+            val first = line(3)
+            val skippedWhileAway = line(3, 15)
+            val current = line(4)
+            val foreground = collect()
+            starts.started(first)
+            yield()
+            assertEquals(listOf(first), centered)
+            foreground.cancelAndJoin()
 
-        // Reattaching does not report a new utterance; viewport restoration is handled separately.
-        val sameSentenceReturn = collect()
-        assertEquals(listOf(first, current), centered)
-        sameSentenceReturn.cancelAndJoin()
-    }
+            // The reader has no resumed lifecycle collector while narration continues at Home.
+            starts.started(skippedWhileAway)
+            starts.started(current)
+            val returned = collect()
+            assertEquals(listOf(first, current), centered)
+            returned.cancelAndJoin()
+
+            // Reattaching does not report a new utterance; viewport restoration is handled separately.
+            val sameSentenceReturn = collect()
+            assertEquals(listOf(first, current), centered)
+            sameSentenceReturn.cancelAndJoin()
+        }
 
     @Test
     fun aNewSpeechStartForTheSameCachedSentenceStillTriggersCentering() {

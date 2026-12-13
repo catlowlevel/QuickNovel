@@ -62,22 +62,33 @@ object BookState {
 
     /** Unique refresh reading check to allow many jobs to spawn the same */
     private val updateReadingProgress = ConcurrentHashMap<Int, Unit>()
-    suspend fun updateReadingProgress(response: ImmutableSearchResponse, page : Int, context: Context)  {
-        if(response.id == null) {
+    suspend fun updateReadingProgress(
+        response: ImmutableSearchResponse,
+        page: Int,
+        context: Context
+    ) {
+        if (response.id == null) {
             return
         }
         val api = Apis.getApiFromNameOrNull(response.apiName) ?: return
-        if(updateReadingProgress.putIfAbsent(response.id, Unit) != null) {
+        if (updateReadingProgress.putIfAbsent(response.id, Unit) != null) {
             return
         }
         try {
-            BookDownloader2.refreshingChanged(BookDownloader2.RefreshQuery(id = response.id, refreshing = true, page = page))
+            BookDownloader2.refreshingChanged(
+                BookDownloader2.RefreshQuery(
+                    id = response.id,
+                    refreshing = true,
+                    page = page
+                )
+            )
             BookFiles.resetApiLastRequestTime(api)
             api.loadResult(url = response.url).onFailure { error ->
                 logError(error)
             }.onSuccess { newResponse ->
                 val cached = getKey<ResultCached>(RESULT_BOOKMARK, response.id.toString()) ?: return
-                val newCache = newResponse.toResultCached(response.id).copy(cachedTime = cached.cachedTime)
+                val newCache =
+                    newResponse.toResultCached(response.id).copy(cachedTime = cached.cachedTime)
                 setKey(
                     RESULT_BOOKMARK,
                     response.id.toString(),
@@ -96,7 +107,13 @@ object BookState {
             }
         } finally {
             updateReadingProgress.remove(response.id)
-            BookDownloader2.refreshingChanged(BookDownloader2.RefreshQuery(id = response.id, refreshing = false, page = page))
+            BookDownloader2.refreshingChanged(
+                BookDownloader2.RefreshQuery(
+                    id = response.id,
+                    refreshing = false,
+                    page = page
+                )
+            )
         }
     }
 

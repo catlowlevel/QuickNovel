@@ -92,7 +92,8 @@ internal constructor(
     ): Request {
         validateSummaryChapter(chapter)
         val validated = validatedAiConfig(provider, config, requireModel = true)
-        val base = if (validated.baseUrl.isEmpty()) endpoint(provider) else aiApiBaseUrlOrNull(validated.baseUrl)!!
+        val base =
+            if (validated.baseUrl.isEmpty()) endpoint(provider) else aiApiBaseUrlOrNull(validated.baseUrl)!!
         val instruction = summaryInstruction(language)
         val source = summarySource(chapter)
         val body =
@@ -109,14 +110,17 @@ internal constructor(
                             put("store", false)
                         } else put("max_tokens", 8192)
                     }
+
                     AiProvider.GEMINI -> {
-                        putObject("systemInstruction").putArray("parts").addObject().put("text", instruction)
+                        putObject("systemInstruction").putArray("parts").addObject()
+                            .put("text", instruction)
                         putArray("contents").addObject().apply {
                             put("role", "user")
                             putArray("parts").addObject().put("text", source)
                         }
                         putObject("generationConfig").put("maxOutputTokens", 8192)
                     }
+
                     AiProvider.CLAUDE -> {
                         put("model", validated.model)
                         put("system", instruction)
@@ -139,6 +143,7 @@ internal constructor(
                                 )
                             if (streaming) addQueryParameter("alt", "sse")
                         }
+
                         AiProvider.CLAUDE -> addPathSegment("messages")
                     }
                 }
@@ -148,7 +153,8 @@ internal constructor(
             .url(url)
             .header("Accept", if (streaming) "text/event-stream" else "application/json")
             .post(
-                DataStore.mapper.writeValueAsBytes(body).toRequestBody("application/json; charset=utf-8".toMediaType())
+                DataStore.mapper.writeValueAsBytes(body)
+                    .toRequestBody("application/json; charset=utf-8".toMediaType())
             )
             .build()
     }
@@ -158,23 +164,37 @@ internal constructor(
         val truncated: Boolean
         when (provider) {
             AiProvider.OPENAI -> {
-                val choice = root.path("choices").firstOrNull() ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
+                val choice = root.path("choices").firstOrNull() ?: throw AiProviderException(
+                    AiFailure.INVALID_RESPONSE
+                )
                 val reason = choice.path("finish_reason").asText()
                 val message = choice.path("message")
-                if (reason == "content_filter" || !message.path("refusal").asText("").isNullOrBlank()) {
+                if (reason == "content_filter" || !message.path("refusal").asText("")
+                        .isNullOrBlank()
+                ) {
                     throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
                 }
-                if (reason !in setOf("stop", "length")) throw AiProviderException(AiFailure.INVALID_RESPONSE)
+                if (reason !in setOf(
+                        "stop",
+                        "length"
+                    )
+                ) throw AiProviderException(AiFailure.INVALID_RESPONSE)
                 text = message.text("content") ?: ""
                 truncated = reason == "length"
             }
+
             AiProvider.GEMINI -> {
                 if (root.path("promptFeedback").text("blockReason") != null)
                     throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
                 val candidate =
-                    root.path("candidates").firstOrNull() ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
+                    root.path("candidates").firstOrNull()
+                        ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
                 val reason = candidate.path("finishReason").asText()
-                if (reason !in setOf("STOP", "MAX_TOKENS")) throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
+                if (reason !in setOf(
+                        "STOP",
+                        "MAX_TOKENS"
+                    )
+                ) throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
                 text =
                     candidate
                         .path("content")
@@ -184,6 +204,7 @@ internal constructor(
                         .joinToString("\n")
                 truncated = reason == "MAX_TOKENS"
             }
+
             AiProvider.CLAUDE -> {
                 val reason = root.path("stop_reason").asText()
                 if (reason == "refusal") throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
@@ -202,7 +223,10 @@ internal constructor(
         return AiSummaryOutput(text.trim(), truncated)
     }
 
-    override suspend fun fetchModels(provider: AiProvider, config: AiProviderConfig): List<AiModel> {
+    override suspend fun fetchModels(
+        provider: AiProvider,
+        config: AiProviderConfig
+    ): List<AiModel> {
         val validated = validatedAiConfig(provider, config, requireModel = false)
         val models = linkedMapOf<String, AiModel>()
         val cursors = hashSetOf<String>()
@@ -210,7 +234,8 @@ internal constructor(
         repeat(25) {
             val root = get(request(provider, validated, cursor = cursor))
             val items =
-                root.get(if (provider == AiProvider.GEMINI) "models" else "data")?.takeIf { it.isArray }
+                root.get(if (provider == AiProvider.GEMINI) "models" else "data")
+                    ?.takeIf { it.isArray }
                     ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
             items.forEach { item -> model(provider, item)?.let { models.putIfAbsent(it.id, it) } }
             cursor =
@@ -218,8 +243,10 @@ internal constructor(
                     AiProvider.GEMINI -> root.text("nextPageToken")
                     AiProvider.CLAUDE ->
                         if (root.path("has_more").asBoolean(false)) {
-                            root.text("last_id") ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
+                            root.text("last_id")
+                                ?: throw AiProviderException(AiFailure.INVALID_RESPONSE)
                         } else null
+
                     AiProvider.OPENAI -> null
                 }
             if (cursor == null) return models.values.sortedBy { it.id }
@@ -256,7 +283,8 @@ internal constructor(
         val base =
             if (config.baseUrl.isEmpty()) endpoint(provider)
             else {
-                aiApiBaseUrlOrNull(config.baseUrl) ?: throw AiProviderException(AiFailure.INVALID_URL)
+                aiApiBaseUrlOrNull(config.baseUrl)
+                    ?: throw AiProviderException(AiFailure.INVALID_URL)
             }
         val url = base.newBuilder().addPathSegment("models")
         if (modelId != null) url.addPathSegment(modelId)
@@ -266,10 +294,12 @@ internal constructor(
                     url.addQueryParameter("pageSize", "1000")
                     if (cursor != null) url.addQueryParameter("pageToken", cursor)
                 }
+
                 AiProvider.CLAUDE -> {
                     url.addQueryParameter("limit", "1000")
                     if (cursor != null) url.addQueryParameter("after_id", cursor)
                 }
+
                 AiProvider.OPENAI -> Unit
             }
         return Request.Builder()
@@ -278,8 +308,16 @@ internal constructor(
             .apply {
                 when (provider) {
                     AiProvider.OPENAI ->
-                        if (config.apiKey.isNotEmpty()) header("Authorization", "Bearer ${config.apiKey}")
-                    AiProvider.GEMINI -> if (config.apiKey.isNotEmpty()) header("x-goog-api-key", config.apiKey)
+                        if (config.apiKey.isNotEmpty()) header(
+                            "Authorization",
+                            "Bearer ${config.apiKey}"
+                        )
+
+                    AiProvider.GEMINI -> if (config.apiKey.isNotEmpty()) header(
+                        "x-goog-api-key",
+                        config.apiKey
+                    )
+
                     AiProvider.CLAUDE -> {
                         if (config.apiKey.isNotEmpty()) header("x-api-key", config.apiKey)
                         header("anthropic-version", "2023-06-01")
@@ -319,12 +357,18 @@ internal constructor(
     private fun invalidArgument(response: Response): AiFailure {
         val root = json(response)
         val invalidKeyReasons = setOf("API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_NOT_FOUND")
-        return if (root.path("error").path("details").any { it.path("reason").asText() in invalidKeyReasons }) {
+        return if (root.path("error").path("details")
+                .any { it.path("reason").asText() in invalidKeyReasons }
+        ) {
             AiFailure.AUTHENTICATION
         } else AiFailure.INVALID_RESPONSE
     }
 
-    private suspend fun get(request: Request, transport: OkHttpClient = client, generation: Boolean = false): JsonNode =
+    private suspend fun get(
+        request: Request,
+        transport: OkHttpClient = client,
+        generation: Boolean = false
+    ): JsonNode =
         execute(request, transport, generation, ::json)
 
     private suspend fun <T> execute(
@@ -360,6 +404,7 @@ internal constructor(
                                                         AiFailure.REQUEST_REJECTED
                                                     else reason
                                                 }
+
                                             401 -> AiFailure.AUTHENTICATION
                                             403 -> AiFailure.FORBIDDEN
                                             404 -> AiFailure.NOT_FOUND

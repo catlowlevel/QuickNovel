@@ -6,7 +6,13 @@ data class ParagraphJoin(val start: Int, val end: Int, val replacement: String)
 class ParagraphFormatPlan(val sourceLength: Int, val joins: List<ParagraphJoin>) {
     fun apply(text: String): String =
         StringBuilder(text)
-            .apply { for (join in joins.asReversed()) replace(join.start, join.end, join.replacement) }
+            .apply {
+                for (join in joins.asReversed()) replace(
+                    join.start,
+                    join.end,
+                    join.replacement
+                )
+            }
             .toString()
 
     fun displayCharacter(sourceCharacter: Int): Int {
@@ -38,7 +44,8 @@ class ParagraphFormatPlan(val sourceLength: Int, val joins: List<ParagraphJoin>)
 object ParagraphFormatting {
     private val breaks = Regex("[\\t \\u00a0]*[\\r\\n]+(?:[\\t \\u00a0]*[\\r\\n]+)*[\\t \\u00a0]*")
     private val listStart = Regex("^(?:[-–—*•▪◦]|\\d+[.)]|[A-Za-z][.)])(?:\\s|$)")
-    private val headingStart = Regex("(?i)^(?:chapter|volume|book|part|episode)\\s+(?:\\d+|[ivxlcdm]+)(?:\\b|$)")
+    private val headingStart =
+        Regex("(?i)^(?:chapter|volume|book|part|episode)\\s+(?:\\d+|[ivxlcdm]+)(?:\\b|$)")
     private val abbreviation = Regex("(?i)(?:\\b(?:mr|mrs|ms|dr|prof|sr|jr|st|vs)|e\\.g|i\\.e)\\.$")
     private val continuation =
         setOf(
@@ -79,7 +86,7 @@ object ParagraphFormatting {
             val replacement =
                 if (
                     (left.endsWith('-') && right.first().isLowerCase()) ||
-                        (isUnspacedScript(left.last()) && isUnspacedScript(right.first()))
+                    (isUnspacedScript(left.last()) && isUnspacedScript(right.first()))
                 )
                     ""
                 else " "
@@ -92,30 +99,39 @@ object ParagraphFormatting {
         if (headingStart.containsMatchIn(text)) return true
         val words = text.split(' ').filter { it.isNotEmpty() }
         return text.length < 80 &&
-            words.size in 2..8 &&
-            words.all { word -> word.all { it.isLetter() } && (word.first().isUpperCase() || word in headingWords) }
+                words.size in 2..8 &&
+                words.all { word ->
+                    word.all { it.isLetter() } && (word.first()
+                        .isUpperCase() || word in headingWords)
+                }
     }
 
     private fun canJoin(left: String, right: String): Boolean {
         if (left.isEmpty() || right.isEmpty()) return false
         if ('\uFFFC' in left || '\uFFFC' in right || '\t' in left || '\t' in right) return false
         if (listStart.containsMatchIn(left) || listStart.containsMatchIn(right)) return false
-        if (left.startsWith('#') || right.startsWith('#') || left.startsWith('>') || right.startsWith('>')) return false
+        if (left.startsWith('#') || right.startsWith('#') || left.startsWith('>') || right.startsWith(
+                '>'
+            )
+        ) return false
         if (isHeading(left) || isHeading(right)) return false
         if (!left.any { it.isLetterOrDigit() } || !right.first().isLetterOrDigit()) return false
         val abbreviated = abbreviation.containsMatchIn(left)
         if (!abbreviated && left.last() in ".!?;:…。！？；：\"”’'」』»)]}") return false
         if (left.last() in "–—…") return false
-        if (left.endsWith('-') && left.getOrNull(left.lastIndex - 1)?.isLetter() != true) return false
+        if (left.endsWith('-') && left.getOrNull(left.lastIndex - 1)
+                ?.isLetter() != true
+        ) return false
         val lastWord = left.takeLastWhile { it.isLetter() }.lowercase()
         val first = right.first()
         return first.isLowerCase() ||
-            isUnspacedScript(first) ||
-            first.code in 0xAC00..0xD7AF ||
-            abbreviated ||
-            left.endsWith(',') ||
-            lastWord in continuation
+                isUnspacedScript(first) ||
+                first.code in 0xAC00..0xD7AF ||
+                abbreviated ||
+                left.endsWith(',') ||
+                lastWord in continuation
     }
 
-    private fun isUnspacedScript(character: Char) = character.code in 0x3400..0x9FFF || character.code in 0x3040..0x30FF
+    private fun isUnspacedScript(character: Char) =
+        character.code in 0x3400..0x9FFF || character.code in 0x3040..0x30FF
 }

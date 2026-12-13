@@ -254,7 +254,8 @@ class QuickBook(data: QuickStreamData) : AbstractBook() {
         return updated
     }
 
-    override fun chapterBrowserUrl(index: Int): String? = chapterBrowserUrlOrNull(data.data, index, ::resolveUrl)
+    override fun chapterBrowserUrl(index: Int): String? =
+        chapterBrowserUrlOrNull(data.data, index, ::resolveUrl)
 
     override fun playbackId(): String =
         ttsPlaybackBookKey("quick", data.meta.apiName, data.meta.author.orEmpty(), data.meta.name)
@@ -435,7 +436,12 @@ class RegularBook(val data: EpubBook, private val sourceUri: String) : AbstractB
                 val rawTitle = ref.title ?: "Chapter"
                 val count = (titleCounts[rawTitle] ?: 0) + 1
                 titleCounts[rawTitle] = count
-                if (count > 1) TOCReference(rawTitle + "\u200B".repeat(count), ref.resource, ref.fragmentId, ref.children)
+                if (count > 1) TOCReference(
+                    rawTitle + "\u200B".repeat(count),
+                    ref.resource,
+                    ref.fragmentId,
+                    ref.children
+                )
                 else ref
 
             }
@@ -597,7 +603,11 @@ data class LiveChapterData(
         if (paragraphPlan.joins.isEmpty()) this
         else {
             val formatted = paragraphPlan.apply(rendered)
-            copy(rendered = formatted, spans = parseTextToSpans(formatted, index), paragraphSource = this)
+            copy(
+                rendered = formatted,
+                spans = parseTextToSpans(formatted, index),
+                paragraphSource = this
+            )
         }
     }
 
@@ -607,13 +617,20 @@ data class LiveChapterData(
     }
 
     internal fun sourceCharacter(character: Int): Int =
-        paragraphSource?.paragraphPlan?.sourceCharacter(character) ?: character.coerceIn(0, rendered.length)
+        paragraphSource?.paragraphPlan?.sourceCharacter(character) ?: character.coerceIn(
+            0,
+            rendered.length
+        )
 
     internal fun displayCharacter(character: Int): Int =
-        paragraphSource?.paragraphPlan?.displayCharacter(character) ?: character.coerceIn(0, rendered.length)
+        paragraphSource?.paragraphPlan?.displayCharacter(character) ?: character.coerceIn(
+            0,
+            rendered.length
+        )
 
     internal val joinedSentences by lazy {
-        paragraphSource?.paragraphPlan?.let { joinedSentenceRanges(rendered.toString(), it) } ?: emptyList()
+        paragraphSource?.paragraphPlan?.let { joinedSentenceRanges(rendered.toString(), it) }
+            ?: emptyList()
     }
 
     internal fun scrollAt(character: Int) =
@@ -646,12 +663,18 @@ class ReadActivityViewModel : ViewModel() {
     lateinit var book: AbstractBook
     private lateinit var markwon: Markwon
     private lateinit var summaryRenderer: AiSummaryRenderer
+
     @Volatile
     private var isInApp: Boolean = true
     internal val followsBackgroundNarration: Boolean get() = !isInApp
     private var leftAppAt: ScrollIndex? = null
     internal val ttsRestorationTarget: TTSHelper.TTSLine?
-        get() = ttsRestorationTarget(autoCenterTTS, currentTTSStatus, sentenceStarts.latest.value, _ttsLine.value)
+        get() = ttsRestorationTarget(
+            autoCenterTTS,
+            currentTTSStatus,
+            sentenceStarts.latest.value,
+            _ttsLine.value
+        )
     val translationManager = TranslationManager()
 
     fun leftApp() {
@@ -713,18 +736,22 @@ class ReadActivityViewModel : ViewModel() {
             if (next >= book.size()) return@withLock AiNextSummaryChapter.End
             val data = (chapterData[next] as? Resource.Success)?.value
             if (data != null) AiNextSummaryChapter.Loaded(summarySourceChapter(data))
-            else AiNextSummaryChapter.Waiting(book.getChapterTitle(next).asStringNull(context) ?: "")
+            else AiNextSummaryChapter.Waiting(
+                book.getChapterTitle(next).asStringNull(context) ?: ""
+            )
         }
 
-        override suspend fun loadedAfter(after: AiChapter): List<AiChapter> = chapterMutex.withLock {
-            val index = sourceIndex(after) ?: throw AiProviderException(AiFailure.SOURCE_CHANGED)
-            buildList {
-                for (next in index + 1 until book.size()) {
-                    val data = (chapterData[next] as? Resource.Success)?.value ?: break
-                    add(summarySourceChapter(data))
+        override suspend fun loadedAfter(after: AiChapter): List<AiChapter> =
+            chapterMutex.withLock {
+                val index =
+                    sourceIndex(after) ?: throw AiProviderException(AiFailure.SOURCE_CHANGED)
+                buildList {
+                    for (next in index + 1 until book.size()) {
+                        val data = (chapterData[next] as? Resource.Success)?.value ?: break
+                        add(summarySourceChapter(data))
+                    }
                 }
             }
-        }
     }
 
     /** Capture one original chapter atomically, independently of translated text and preloaded neighbors. */
@@ -735,14 +762,18 @@ class ReadActivityViewModel : ViewModel() {
     }
 
     fun isCurrentSummaryChapter(source: AiChapter): Boolean = ::book.isInitialized &&
-        book.playbackId() == source.bookId && currentIndex in 0 until book.size() &&
-        book.chapterId(currentIndex) == source.chapterId
+            book.playbackId() == source.bookId && currentIndex in 0 until book.size() &&
+            book.chapterId(currentIndex) == source.chapterId
 
-    private fun summarySourceChapter(data: LiveChapterData) = AiChapter(book.playbackId(), book.chapterId(data.index),
-        book.title(), data.title.asStringNull(context) ?: "", data.originalPlainText)
+    private fun summarySourceChapter(data: LiveChapterData) = AiChapter(
+        book.playbackId(), book.chapterId(data.index),
+        book.title(), data.title.asStringNull(context) ?: "", data.originalPlainText
+    )
 
     private fun displayedChapter(data: LiveChapterData): LiveChapterData =
-        (summaryTextViews.displayed(summarySourceChapter(data))?.content ?: data).paragraphs(joinBrokenParagraphs)
+        (summaryTextViews.displayed(summarySourceChapter(data))?.content ?: data).paragraphs(
+            joinBrokenParagraphs
+        )
 
     private fun displayedWordCount(index: Int): Int? =
         (chapterData[index] as? Resource.Success)?.value?.let { displayedChapter(it).wordCount }
@@ -750,7 +781,7 @@ class ReadActivityViewModel : ViewModel() {
 
     private fun showingSummary(index: Int): Boolean =
         index in 0 until book.size() &&
-            summaryTextViews.originalPosition(book.playbackId(), book.chapterId(index)) != null
+                summaryTextViews.originalPosition(book.playbackId(), book.chapterId(index)) != null
 
     private fun stopNarrationForTextSwitch(index: Int) {
         if (currentIndex == index || _ttsLine.value?.index == index) {
@@ -764,7 +795,8 @@ class ReadActivityViewModel : ViewModel() {
         chapterMutex.withLock {
             if (!::book.isInitialized || book.playbackId() != source.bookId) return@withLock false
             val index =
-                (0 until book.size()).firstOrNull { book.chapterId(it) == source.chapterId } ?: return@withLock false
+                (0 until book.size()).firstOrNull { book.chapterId(it) == source.chapterId }
+                    ?: return@withLock false
             val data = (chapterData[index] as? Resource.Success)?.value ?: return@withLock false
             if (data.originalPlainText != source.text || output.text.isBlank()) return@withLock false
             if (summaryTextViews.displayed(source)?.output == output) return@withLock true
@@ -772,7 +804,12 @@ class ReadActivityViewModel : ViewModel() {
             val position =
                 desiredIndex
                     ?.takeIf { it.index == index }
-                    ?.let { AiOriginalPosition(it.innerIndex, displayedChapter(data).sourceCharacter(it.char)) }
+                    ?.let {
+                        AiOriginalPosition(
+                            it.innerIndex,
+                            displayedChapter(data).sourceCharacter(it.char)
+                        )
+                    }
                     ?: AiOriginalPosition()
             summaryTextViews.show(source, output, content, position)
             stopNarrationForTextSwitch(index)
@@ -785,8 +822,10 @@ class ReadActivityViewModel : ViewModel() {
 
     suspend fun restoreOriginalChapter(): Boolean =
         chapterMutex.withLock {
-            val data = (chapterData[currentIndex] as? Resource.Success)?.value ?: return@withLock false
-            val position = summaryTextViews.restore(summarySourceChapter(data)) ?: return@withLock false
+            val data =
+                (chapterData[currentIndex] as? Resource.Success)?.value ?: return@withLock false
+            val position =
+                summaryTextViews.restore(summarySourceChapter(data)) ?: return@withLock false
             stopNarrationForTextSwitch(data.index)
             val displayed = displayedChapter(data)
             val scroll = displayed.scrollAt(displayed.displayCharacter(position.character))
@@ -1138,7 +1177,13 @@ class ReadActivityViewModel : ViewModel() {
                     if (chapter is Resource.Success) index to displayedChapter(chapter.value) else null
                 }
                 .toMap()
-        _chapterData.postValue(ChapterUpdate(data = chapters, seekToDesired = seekToDesired, ttsChapters = ttsChapters))
+        _chapterData.postValue(
+            ChapterUpdate(
+                data = chapters,
+                seekToDesired = seekToDesired,
+                ttsChapters = ttsChapters
+            )
+        )
     }
 
     private fun notifyChapterUpdate(index: Int, seekToDesired: Boolean = false) {
@@ -1198,7 +1243,10 @@ class ReadActivityViewModel : ViewModel() {
                     // only push one no more chapters
                     if (index == book.size()) {
                         chapterData[index] =
-                            Resource.Failure(null, context?.getString(R.string.no_more_chapters) ?: "ERROR")
+                            Resource.Failure(
+                                null,
+                                context?.getString(R.string.no_more_chapters) ?: "ERROR"
+                            )
                     } else {
                         chapterData.remove(index)
                     }
@@ -1498,7 +1546,8 @@ class ReadActivityViewModel : ViewModel() {
         }
     }
 
-    @Volatile private var readerBackgroundWorkPending = false
+    @Volatile
+    private var readerBackgroundWorkPending = false
     private var refreshSavedChapterList = false
 
     /** Called after the first list has been committed and its saved scroll position restored. */
@@ -1519,7 +1568,8 @@ class ReadActivityViewModel : ViewModel() {
         val saved = quickBook.data
         val sourceUrl = saved.sourceUrl ?: return
         try {
-            val response = Apis.getApiFromName(saved.meta.apiName).load(sourceUrl, allowCache = false)
+            val response =
+                Apis.getApiFromName(saved.meta.apiName).load(sourceUrl, allowCache = false)
             currentCoroutineContext().ensureActive()
             val fresh =
                 ((response as? Resource.Success)?.value as? StreamResponse)
@@ -1531,7 +1581,8 @@ class ReadActivityViewModel : ViewModel() {
                     val appended = quickBook.appendRefreshedChapters(fresh) ?: return@withLock null
                     chapterMutex.withLock {
                         // Discard an old end-of-book failure so newly appended chapters can load.
-                        chapterData.keys.filter { it >= previousSize }.forEach { chapterData.remove(it) }
+                        chapterData.keys.filter { it >= previousSize }
+                            .forEach { chapterData.remove(it) }
                         requested.removeAll { it >= previousSize }
                         hasExpanded.remove(previousSize)
                     }
@@ -1591,7 +1642,8 @@ class ReadActivityViewModel : ViewModel() {
                 // cant assume we know a chapter max as it can expand
 
                 val savedBookmark = getKey<ReaderBookmark>(EPUB_READER_BOOKMARK, book.playbackId())
-                val savedChapter = savedBookmark?.resolveChapter((0 until book.size()).map(book::chapterId))
+                val savedChapter =
+                    savedBookmark?.resolveChapter((0 until book.size()).map(book::chapterId))
                 val desiredChapterIndex = savedChapter ?: legacyReaderChapter(
                     getKey<Int>(EPUB_CURRENT_POSITION, book.title()),
                     getKey<String>(EPUB_CURRENT_POSITION_CHAPTER, book.title()),
@@ -1633,9 +1685,10 @@ class ReadActivityViewModel : ViewModel() {
                     showToast("Resize $loadedChapterIndex -> $currentIndex", Toast.LENGTH_LONG)
                 }
 
-                val sourceChar = savedBookmark?.character?.takeIf { savedChapter != null } ?: getKey(
-                    EPUB_CURRENT_POSITION_SCROLL_CHAR, book.title()
-                ) ?: 0
+                val sourceChar =
+                    savedBookmark?.character?.takeIf { savedChapter != null } ?: getKey(
+                        EPUB_CURRENT_POSITION_SCROLL_CHAR, book.title()
+                    ) ?: 0
                 val char = chapterMutex.withLock {
                     (chapterData[currentIndex] as? Resource.Success)?.value?.let {
                         displayedChapter(it).displayCharacter(sourceChar)
@@ -1676,17 +1729,20 @@ class ReadActivityViewModel : ViewModel() {
         val prefs = context.getSharedPrefs()
         val migration = prefs.edit()
         synchronized(ttsOverrideWriteLock) {
-            migrateReaderPreferences(ttsBookId, book.legacyPlaybackIds(),
+            migrateReaderPreferences(
+                ttsBookId, book.legacyPlaybackIds(),
                 read = { prefs.getString(it, null) },
                 write = { key, value -> migration.putString(key, value) },
             )
             migration.apply()
         }
         runCatching {
-            TTSOverrideImportStore(context, ttsBookId).register(TTSOverrideBookInfo(
-                ttsBookId, book.title(), book.author(),
-                (book as? QuickBook)?.data?.meta?.apiName ?: "EPUB", book.legacyPlaybackIds(),
-            ))
+            TTSOverrideImportStore(context, ttsBookId).register(
+                TTSOverrideBookInfo(
+                    ttsBookId, book.title(), book.author(),
+                    (book as? QuickBook)?.data?.meta?.apiName ?: "EPUB", book.legacyPlaybackIds(),
+                )
+            )
         }.onFailure(::logError)
         refreshPronunciationOverrides()
         ttsBookmark = getKey<TTSPlaybackBookmark>(EPUB_TTS_POSITION, ttsBookId)
@@ -1740,7 +1796,12 @@ class ReadActivityViewModel : ViewModel() {
     var ttsSession: TTSSession? = null
 
     private val speechPlans = TTSSpeechPlans()
-    private data class SpeechCacheEntry(val state: Pair<String, String?>, val lines: List<TTSPreparedSentence>)
+
+    private data class SpeechCacheEntry(
+        val state: Pair<String, String?>,
+        val lines: List<TTSPreparedSentence>
+    )
+
     private val speechChapterCache = java.util.IdentityHashMap<LiveChapterData, SpeechCacheEntry>()
     internal val hasSpeechOverrides: Boolean get() = speechPlans.hasRules
     internal val pronunciationOverridesLive = MutableLiveData<List<TTSWordOverride>>(emptyList())
@@ -1749,13 +1810,23 @@ class ReadActivityViewModel : ViewModel() {
         TTSOverrideCollections(
             global = getKey<TTSWordOverrides>(EPUB_TTS_WORD_OVERRIDES)?.rules.orEmpty(),
             local =
-                if (::ttsBookId.isInitialized) getKey<TTSWordOverrides>(ttsLocalOverrideKey(ttsBookId))?.rules.orEmpty()
+                if (::ttsBookId.isInitialized) getKey<TTSWordOverrides>(
+                    ttsLocalOverrideKey(
+                        ttsBookId
+                    )
+                )?.rules.orEmpty()
                 else emptyList(),
         )
 
     internal fun pronunciationImportStore(): TTSOverrideImportStore? {
         if (!::ttsBookId.isInitialized) return null
-        return context?.let { TTSOverrideImportStore(it, ttsBookId, ::refreshPronunciationOverrides) }
+        return context?.let {
+            TTSOverrideImportStore(
+                it,
+                ttsBookId,
+                ::refreshPronunciationOverrides
+            )
+        }
     }
 
     internal fun updatePronunciationOverrides(collections: TTSOverrideCollections) {
@@ -1764,8 +1835,14 @@ class ReadActivityViewModel : ViewModel() {
         // Persist both scopes together so a transfer cannot lose a rule between writes.
         synchronized(ttsOverrideWriteLock) {
             appContext.getSharedPrefs().edit()
-                .putString(EPUB_TTS_WORD_OVERRIDES, DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.global)))
-                .putString(ttsLocalOverrideKey(ttsBookId), DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.local)))
+                .putString(
+                    EPUB_TTS_WORD_OVERRIDES,
+                    DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.global))
+                )
+                .putString(
+                    ttsLocalOverrideKey(ttsBookId),
+                    DataStore.mapper.writeValueAsString(TTSWordOverrides(collections.local))
+                )
                 .apply()
         }
         val rules = collections.effectiveRules()
@@ -1779,8 +1856,12 @@ class ReadActivityViewModel : ViewModel() {
         pronunciationOverridesLive.postValue(rules)
     }
 
-    internal fun speechParagraph(data: LiveChapterData, range: TTSParagraphRange): TTSSpeechParagraph =
-        speechPlans.paragraph(data.rendered.substring(range.start, range.end), range.start, data.index,
+    internal fun speechParagraph(
+        data: LiveChapterData,
+        range: TTSParagraphRange
+    ): TTSSpeechParagraph =
+        speechPlans.paragraph(
+            data.rendered.substring(range.start, range.end), range.start, data.index,
             data.ttsLines.filter { it.startChar >= range.start && it.endChar <= range.end })
 
     private fun preparedSpeech(data: LiveChapterData): List<TTSPreparedSentence> {
@@ -1797,7 +1878,11 @@ class ReadActivityViewModel : ViewModel() {
         return lines
     }
 
-    internal fun overrideMatches(data: LiveChapterData, start: Int, end: Int): List<TTSOverrideMatch> =
+    internal fun overrideMatches(
+        data: LiveChapterData,
+        start: Int,
+        end: Int
+    ): List<TTSOverrideMatch> =
         if (!hasSpeechOverrides) emptyList() else data.speechParagraphs
             .filter { it.start < end && it.end > start }
             .flatMap { speechParagraph(data, it).preview.matches }
@@ -1814,14 +1899,18 @@ class ReadActivityViewModel : ViewModel() {
         val source = (chapterData[position.index] as? Resource.Success)?.value
             ?: return TTSOverridePreviewContext(line?.speakOutMsg.orEmpty())
         val data = displayedChapter(source)
-        return ttsOverridePreviewContext(data.rendered.toString(), position.char,
+        return ttsOverridePreviewContext(
+            data.rendered.toString(), position.char,
             line?.let { TTSOverrideMatch(it.startChar, it.endChar) })
     }
 
     private lateinit var ttsBookId: String
-    @Volatile private var ttsBookmark: TTSPlaybackBookmark? = null
-    @Volatile private var resumeTTSPosition = true
-    @Volatile private var ttsStartIndex: ScrollIndex? = null
+    @Volatile
+    private var ttsBookmark: TTSPlaybackBookmark? = null
+    @Volatile
+    private var resumeTTSPosition = true
+    @Volatile
+    private var ttsStartIndex: ScrollIndex? = null
 
     private fun initTTSSession(context: Context) {
         refreshPronunciationOverrides()
@@ -1842,6 +1931,7 @@ class ReadActivityViewModel : ViewModel() {
     }
 
     private val ttsPlaybackControl = TTSPlaybackControl()
+
     @Volatile
     private var _currentTTSStatus: TTSHelper.TTSStatus = TTSHelper.TTSStatus.IsStopped
     var currentTTSStatus: TTSHelper.TTSStatus
@@ -1973,6 +2063,7 @@ class ReadActivityViewModel : ViewModel() {
                                 showToast(data.errorString)
                                 return null
                             }
+
                             null -> {
                                 showToast(R.string.got_null_data)
                                 return null
@@ -1986,38 +2077,50 @@ class ReadActivityViewModel : ViewModel() {
                 val bookmark =
                     ttsBookmark?.takeIf {
                         resumeTTSPosition &&
-                            !showingSummary(visible?.index ?: currentIndex) &&
-                            summaryTextViews.originalPosition(book.playbackId(), it.chapterId) == null
+                                !showingSummary(visible?.index ?: currentIndex) &&
+                                summaryTextViews.originalPosition(
+                                    book.playbackId(),
+                                    it.chapterId
+                                ) == null
                     }
+
                 fun bookmarkedChapter(): Int? =
                     bookmark?.resolveChapter((0 until book.size()).map { book.chapterId(it) })
 
                 var resumeChapter = bookmarkedChapter()
                 if (
                     bookmark != null &&
-                        resumeChapter == null &&
-                        bookmark.chapter >= book.size() &&
-                        bookmark.sentence >= 0 &&
-                        bookmark.chapterId.isNotBlank()
+                    resumeChapter == null &&
+                    bookmark.chapter >= book.size() &&
+                    bookmark.sentence >= 0 &&
+                    bookmark.chapterId.isNotBlank()
                 ) {
                     // Some providers discover their following chapters only as they are loaded.
                     loadIndividualChapter(bookmark.chapter, notify = false)
                     resumeChapter = bookmarkedChapter()
                 }
 
-                var index = resumeChapter ?: visible?.index?.coerceIn(0, book.size() - 1) ?: return@withLock
+                var index =
+                    resumeChapter ?: visible?.index?.coerceIn(0, book.size() - 1) ?: return@withLock
                 val initialLines = awaitLines(index) ?: return@withLock
                 var ttsInnerIndex = if (resumeChapter != null) {
                     chapterMutex.withLock {
                         val data = (chapterData[index] as? Resource.Success)?.value
-                        if (data == null) bookmark?.resolvePrepared(initialLines) { it } ?: initialLines.size
+                        if (data == null) bookmark?.resolvePrepared(initialLines) { it }
+                            ?: initialLines.size
                         else {
                             val displayed = displayedChapter(data)
                             val migrated = bookmark?.let { saved ->
-                                if (saved.character != null) saved else saved.copy(character =
-                                    legacyTtsSentenceCharacter(data.rendered.toString(), saved.sentence))
+                                if (saved.character != null) saved else saved.copy(
+                                    character =
+                                        legacyTtsSentenceCharacter(
+                                            data.rendered.toString(),
+                                            saved.sentence
+                                        )
+                                )
                             }
-                            migrated?.resolvePrepared(initialLines, displayed::displayCharacter) ?: initialLines.size
+                            migrated?.resolvePrepared(initialLines, displayed::displayCharacter)
+                                ?: initialLines.size
                         }
                     }
                 } else {
@@ -2047,8 +2150,13 @@ class ReadActivityViewModel : ViewModel() {
                     val displayed = displayedChapter(data)
                     val character = displayed.sourceCharacter(line.startChar)
                     val position = TTSPlaybackBookmark(
-                        chapter, data.ttsLines.sentenceAtCharacter(character) ?: 0, book.chapterId(chapter), character,
-                        displayed.sourceCharacter(prepared.paragraphStart), prepared.fingerprint, prepared.ordinal,
+                        chapter,
+                        data.ttsLines.sentenceAtCharacter(character) ?: 0,
+                        book.chapterId(chapter),
+                        character,
+                        displayed.sourceCharacter(prepared.paragraphStart),
+                        prepared.fingerprint,
+                        prepared.ordinal,
                     )
                     synchronized(this@ReadActivityViewModel) {
                         if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) return
@@ -2056,7 +2164,13 @@ class ReadActivityViewModel : ViewModel() {
                             setKey(EPUB_TTS_POSITION, ttsBookId, position)
                             ttsBookmark = position
                         }
-                        rememberNarrationPosition(ReaderBookmark(chapter, position.chapterId, character))
+                        rememberNarrationPosition(
+                            ReaderBookmark(
+                                chapter,
+                                position.chapterId,
+                                character
+                            )
+                        )
                     }
                 }
 
@@ -2109,7 +2223,8 @@ class ReadActivityViewModel : ViewModel() {
 
                         // auto stop
                         accountForPause()
-                        val currentTimeRemaining = ttsEndTime - (pausedSince ?: SystemClock.elapsedRealtime())
+                        val currentTimeRemaining =
+                            ttsEndTime - (pausedSince ?: SystemClock.elapsedRealtime())
                         if (ttsHasTimer) {
                             if (currentTimeRemaining < 0) {
                                 currentTTSStatus = TTSHelper.TTSStatus.IsStopped
@@ -2124,14 +2239,17 @@ class ReadActivityViewModel : ViewModel() {
                         val data = chapterMutex.withLock {
                             (chapterData[index] as? Resource.Success)?.value?.let(::displayedChapter)
                         } ?: break
-                        val range = data.speechParagraphs.firstOrNull { it.start == candidate.paragraphStart } ?: break
+                        val range =
+                            data.speechParagraphs.firstOrNull { it.start == candidate.paragraphStart }
+                                ?: break
                         val paragraph = speechPlans.enter(
                             data.rendered.substring(range.start, range.end), range.start, index,
                             data.ttsLines.filter { it.startChar >= range.start && it.endChar <= range.end },
                         )
                         val selected = paragraph.sentences.firstOrNull {
                             it.fingerprint == candidate.fingerprint && it.ordinal == candidate.ordinal
-                        } ?: paragraph.sentences.atSource(candidate.source.startChar)?.let(paragraph.sentences::get)
+                        } ?: paragraph.sentences.atSource(candidate.source.startChar)
+                            ?.let(paragraph.sentences::get)
                         // Rebuild future paragraphs after edits; resolve the cursor by source/plan, never a stale index.
                         lines = awaitLines(index) ?: break
                         ttsInnerIndex = selected?.let { choice ->
@@ -2187,7 +2305,8 @@ class ReadActivityViewModel : ViewModel() {
                             val fresh = awaitLines(index) ?: break
                             val current = fresh.indexOfFirst {
                                 it.fingerprint == prepared.fingerprint && it.ordinal == prepared.ordinal
-                            }.takeIf { it >= 0 } ?: fresh.atSource(line.startChar) ?: fresh.lastIndex
+                            }.takeIf { it >= 0 } ?: fresh.atSource(line.startChar)
+                            ?: fresh.lastIndex
                             if (current < 0) break
                             val target =
                                 TTSSentencePosition(index, current).movedBy(skip, book.size()) {
@@ -2228,13 +2347,17 @@ class ReadActivityViewModel : ViewModel() {
                         // Revisit this sentence after a pause/skip; only completed speech advances.
                         if (
                             interrupted ||
-                                currentTTSStatus != TTSHelper.TTSStatus.IsRunning ||
-                                ttsPlaybackControl.hasPendingSkip
+                            currentTTSStatus != TTSHelper.TTSStatus.IsRunning ||
+                            ttsPlaybackControl.hasPendingSkip
                         ) {
                             continue
                         }
-                        _ttsProgress.postValue(TTSPlaybackProgress.fromSource(data.ttsLines, line,
-                            finished = next == null || next.source.startChar >= line.endChar))
+                        _ttsProgress.postValue(
+                            TTSPlaybackProgress.fromSource(
+                                data.ttsLines, line,
+                                finished = next == null || next.source.startChar >= line.endChar
+                            )
+                        )
                         val fresh = awaitLines(index) ?: break
                         ttsInnerIndex = fresh.cursorIndex(prepared, after = true)
                         lines = fresh
@@ -2331,19 +2454,29 @@ class ReadActivityViewModel : ViewModel() {
     }
 
     @Synchronized
-    private fun changeIndex(scrollIndex: ScrollIndex, alsoTitle: Boolean = true, chapter: Int = scrollIndex.index) {
+    private fun changeIndex(
+        scrollIndex: ScrollIndex,
+        alsoTitle: Boolean = true,
+        chapter: Int = scrollIndex.index
+    ) {
         desiredIndex = scrollIndex
         currentIndex = chapter
         if (alsoTitle) publishChapterInfo()
 
         if (!::book.isInitialized || scrollIndex.index !in 0 until book.size()) return
         val chapterId = book.chapterId(scrollIndex.index)
-        val originalCharacter = summaryTextViews.originalPosition(book.playbackId(), chapterId)?.character
+        val originalCharacter =
+            summaryTextViews.originalPosition(book.playbackId(), chapterId)?.character
         val sourceCharacter = (chapterData[scrollIndex.index] as? Resource.Success)?.value?.let {
             displayedChapter(it).sourceCharacter(scrollIndex.char)
         } ?: scrollIndex.char
-        saveReaderProgress(narrationResumeBookmark ?:
-            ReaderBookmark(scrollIndex.index, chapterId, originalCharacter ?: sourceCharacter))
+        saveReaderProgress(
+            narrationResumeBookmark ?: ReaderBookmark(
+                scrollIndex.index,
+                chapterId,
+                originalCharacter ?: sourceCharacter
+            )
+        )
     }
 
     private fun saveReaderProgress(position: ReaderBookmark) {
@@ -2367,7 +2500,11 @@ class ReadActivityViewModel : ViewModel() {
         // one editor + one apply for all keys: each separate edit copies the whole prefs map
         val editor = DataStore.editor(ctx)
         editor.setKey(EPUB_READER_BOOKMARK, book.playbackId(), position)
-        editor.setKey(EPUB_CURRENT_POSITION_READ_AT, "$title/${position.chapter}", System.currentTimeMillis())
+        editor.setKey(
+            EPUB_CURRENT_POSITION_READ_AT,
+            "$title/${position.chapter}",
+            System.currentTimeMillis()
+        )
         editor.setKey(EPUB_CURRENT_POSITION_SCROLL_CHAR, title, position.character)
         editor.setKey(EPUB_CURRENT_POSITION, title, position.chapter)
         editor.setKey(EPUB_CURRENT_VISUAL_POSITION, id, correctedPosition)
@@ -2485,7 +2622,11 @@ class ReadActivityViewModel : ViewModel() {
 
 
     var scrollWithVolume by PreferenceDelegate(EPUB_SCROLL_VOL, true, Boolean::class)
-    private var paragraphFormattingEnabled by PreferenceDelegate(EPUB_JOIN_BROKEN_PARAGRAPHS, false, Boolean::class)
+    private var paragraphFormattingEnabled by PreferenceDelegate(
+        EPUB_JOIN_BROKEN_PARAGRAPHS,
+        false,
+        Boolean::class
+    )
     val joinBrokenParagraphs: Boolean
         get() = paragraphFormattingEnabled
 
@@ -2494,11 +2635,13 @@ class ReadActivityViewModel : ViewModel() {
             if (enabled == joinBrokenParagraphs) return@withLock
             fun remap(position: ScrollIndex?): ScrollIndex? {
                 position ?: return null
-                val data = (chapterData[position.index] as? Resource.Success)?.value ?: return position
+                val data =
+                    (chapterData[position.index] as? Resource.Success)?.value ?: return position
                 val before = displayedChapter(data)
                 val after = before.paragraphs(enabled)
                 return after.scrollAt(after.displayCharacter(before.sourceCharacter(position.char)))
             }
+
             val reading = remap(desiredIndex)
             val narration = remap(desiredTTSIndex)
             val starting = remap(ttsStartIndex)
@@ -2601,10 +2744,20 @@ class ReadActivityViewModel : ViewModel() {
 
     val floatingTTSControlsLive = MutableLiveData<Boolean>()
     var floatingTTSControls by
-        PreferenceDelegateLiveView(EPUB_TTS_FLOATING_CONTROLS, false, Boolean::class, floatingTTSControlsLive)
+    PreferenceDelegateLiveView(
+        EPUB_TTS_FLOATING_CONTROLS,
+        false,
+        Boolean::class,
+        floatingTTSControlsLive
+    )
 
     val autoCenterTTSLive = MutableLiveData<Boolean>()
-    var autoCenterTTS by PreferenceDelegateLiveView(EPUB_TTS_AUTO_CENTER, false, Boolean::class, autoCenterTTSLive)
+    var autoCenterTTS by PreferenceDelegateLiveView(
+        EPUB_TTS_AUTO_CENTER,
+        false,
+        Boolean::class,
+        autoCenterTTSLive
+    )
 
     val blurUpcomingTTSLive = MutableLiveData<Boolean>()
     var blurUpcomingTTS by PreferenceDelegateLiveView(

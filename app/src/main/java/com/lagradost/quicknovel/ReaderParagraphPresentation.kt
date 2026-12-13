@@ -15,10 +15,10 @@ internal fun paragraphFormatPlan(text: Spanned): ParagraphFormatPlan {
             .getSpans<Any>()
             .filter {
                 it is HeadingSpan ||
-                    it is LeadingMarginSpan ||
-                    it is CodeBlockSpan ||
-                    it is ThematicBreakSpan ||
-                    it is ReplacementSpan
+                        it is LeadingMarginSpan ||
+                        it is CodeBlockSpan ||
+                        it is ThematicBreakSpan ||
+                        it is ReplacementSpan
             }
             .map { text.getSpanStart(it) until text.getSpanEnd(it) }
     return ParagraphFormatting.plan(text.toString(), protected)

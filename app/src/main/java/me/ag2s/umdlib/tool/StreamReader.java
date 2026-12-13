@@ -59,7 +59,7 @@ public class StreamReader {
             System.out.println(len);
             throw new IllegalArgumentException("Length must > 0: " + len);
         }
-        if (len==0){
+        if (len == 0) {
             return null;
         }
         byte[] b = new byte[len];

@@ -1398,7 +1398,7 @@ open class ReadfromnetAPI : MainAPI() {
         val document = app.get(url, headers = baseHeaders).document
         document.select("div.splitnewsnavigation").remove()
         document.select("div.splitnewsnavigation2").remove()
-        return  document.selectFirst("#textToRead")?.html()
+        return document.selectFirst("#textToRead")?.html()
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
@@ -1406,7 +1406,7 @@ open class ReadfromnetAPI : MainAPI() {
         val headers = document.select("div > article > div.box_in[id='search result']")
         return headers.mapNotNull { h ->
             val name = h.selectFirst(" div > h2.title > a > b")?.text() ?: return@mapNotNull null
-            val cUrl = fixUrlNull( h.selectFirst(" div > h2.title > a ")?.attr("href"))?:""
+            val cUrl = fixUrlNull(h.selectFirst(" div > h2.title > a ")?.attr("href")) ?: ""
 
             newSearchResponse(
                 name = name,
@@ -1419,7 +1419,7 @@ open class ReadfromnetAPI : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val document =app.get(url, headers =baseHeaders).document
+        val document = app.get(url, headers = baseHeaders).document
         val name =
             document.selectFirst(" h2 ")?.text()?.substringBefore(", page")?.substringBefore("#")
                 ?: return null

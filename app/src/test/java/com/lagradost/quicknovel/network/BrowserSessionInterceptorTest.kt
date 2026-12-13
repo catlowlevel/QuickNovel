@@ -43,13 +43,19 @@ class BrowserSessionInterceptorTest {
         override fun userAgent(url: String) = agents[url.toHttpUrl().host]
     }
 
-    private data class Seen(val path: String, val host: String, val cookies: String?, val agent: String?)
+    private data class Seen(
+        val path: String,
+        val host: String,
+        val cookies: String?,
+        val agent: String?
+    )
 
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
     private lateinit var store: Store
     private val seen = CopyOnWriteArrayList<Seen>()
-    @Volatile private var respond: (RecordedRequest) -> MockResponse = { MockResponse().setBody("ok") }
+    @Volatile
+    private var respond: (RecordedRequest) -> MockResponse = { MockResponse().setBody("ok") }
 
     private fun url(path: String = "/", host: String = "127.0.0.1") =
         server.url(path).newBuilder().host(host).build().toString()
@@ -130,7 +136,8 @@ class BrowserSessionInterceptorTest {
         store.agents["127.0.0.1"] = "private-browser-agent"
         respond = { request ->
             if (request.path == "/redirect") {
-                MockResponse().setResponseCode(302).addHeader("Location", url("/target", "localhost"))
+                MockResponse().setResponseCode(302)
+                    .addHeader("Location", url("/target", "localhost"))
             } else MockResponse()
         }
         get("/redirect", mapOf("Cookie" to "provider_secret=private"))
@@ -207,10 +214,15 @@ class BrowserSessionInterceptorTest {
             client
                 .newBuilder()
                 .addInterceptor { chain ->
-                    chain.proceed(chain.request().newBuilder().header("User-Agent", "intentional-agent").build())
+                    chain.proceed(
+                        chain.request().newBuilder().header("User-Agent", "intentional-agent")
+                            .build()
+                    )
                 }
                 .build()
-        adjusted.newCall(Request.Builder().url(url()).header("User-Agent", "provider-agent").build()).execute().use {
+        adjusted.newCall(
+            Request.Builder().url(url()).header("User-Agent", "provider-agent").build()
+        ).execute().use {
             it.body?.string()
         }
         assertEquals("intentional-agent", seen.single().agent)

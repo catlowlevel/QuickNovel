@@ -305,7 +305,9 @@ object WuxiaClickProvider : MainAPI() {
             synopsis = novel.description
             author = novel.author?.name
             setStatus(novel.status?.lowercase())
-            tags = novel.genres?.mapNotNull { it.name }.orEmpty() + novel.tags?.mapNotNull { it.name }.orEmpty()
+            tags =
+                novel.genres?.mapNotNull { it.name }.orEmpty() + novel.tags?.mapNotNull { it.name }
+                    .orEmpty()
             reviewData = id
             related = getRelated(document)
         }
@@ -328,7 +330,8 @@ object WuxiaClickProvider : MainAPI() {
 
     override suspend fun loadReviews(url: String, page: Int, data: String?): List<UserReview> {
         val id = data?.toIntOrNull() ?: return emptyList()
-        val inputJson = "{\"0\":{\"json\":{\"novelId\":$id,\"sort\":\"helpful\",\"rating\":null,\"limit\":10,\"direction\":\"forward\"}}}"
+        val inputJson =
+            "{\"0\":{\"json\":{\"novelId\":$id,\"sort\":\"helpful\",\"rating\":null,\"limit\":10,\"direction\":\"forward\"}}}"
         val realUrl = "$mainUrl/api/trpc/review.list?batch=1&input=${Uri.encode(inputJson)}"
 
 
@@ -350,7 +353,8 @@ object WuxiaClickProvider : MainAPI() {
 
     override suspend fun loadHtml(url: String): String? {
         val document = app.get(url).document
-        val content = document.selectFirst("article, div.chapter-content, div.prose, #main") ?: return null
+        val content =
+            document.selectFirst("article, div.chapter-content, div.prose, #main") ?: return null
         content.select("script, style, .ads, header, footer").remove()
         return content.html()
     }
@@ -371,7 +375,6 @@ object WuxiaClickProvider : MainAPI() {
                 }
             }
     }
-
 
 
     data class TrpcReviewResponse(

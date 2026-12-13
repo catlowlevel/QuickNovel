@@ -374,7 +374,7 @@ object BookReader {
         return BookDownloader2Helper.generateId(apiName = apiName, author = author, name = name)
     }
 
-    fun newBook(response: ImmutableSearchResponse, offset : Int): EpubBook {
+    fun newBook(response: ImmutableSearchResponse, offset: Int): EpubBook {
         return EpubBook().apply {
             metadata.addTitle(response.name)
             metadata.addAuthor(Author(response.author))
@@ -440,7 +440,7 @@ object BookReader {
          * */
         val epubWriter = EpubWriter()
         if (response.apiName == IMPORT_SOURCE_PDF) {
-            val writeBook = newBook(response,0 )
+            val writeBook = newBook(response, 0)
             PDFDownloader.writeEpubFromPdfFiles(handle = handle, writeBook = writeBook)
             epubWriter.write(writeBook, writeStream)
             writeStream.flush()

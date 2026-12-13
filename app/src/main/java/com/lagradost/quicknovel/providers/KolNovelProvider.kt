@@ -79,17 +79,19 @@ object KolNovelProvider : MainAPI() {
         orderBy: String?,
         tag: String?,
     ): HeadMainPageResponse {
-        val url = "$mainUrl/series/?page=$page${if(tag.isNullOrBlank()) "" else "&genre%5B%5D=$tag"}${if(mainCategory.isNullOrBlank()) "" else "&status=$mainCategory"}${if(orderBy.isNullOrBlank()) "" else "&order=$orderBy"}"
+        val url =
+            "$mainUrl/series/?page=$page${if (tag.isNullOrBlank()) "" else "&genre%5B%5D=$tag"}${if (mainCategory.isNullOrBlank()) "" else "&status=$mainCategory"}${if (orderBy.isNullOrBlank()) "" else "&order=$orderBy"}"
         val document = app.get(url).document
-        val returnValue = document.select("div.listupd > article.maindet > div.inmain").mapNotNull { h ->
-            val imageHeader = h.selectFirst("a.tip")
+        val returnValue =
+            document.select("div.listupd > article.maindet > div.inmain").mapNotNull { h ->
+                val imageHeader = h.selectFirst("a.tip")
 
-            val cUrl = imageHeader?.attr("href") ?: return@mapNotNull null
-            val name = imageHeader.attr("title")
-            newSearchResponse(name = name, url = cUrl) {
-                posterUrl = imageHeader.selectFirst("img")?.attr("src")
+                val cUrl = imageHeader?.attr("href") ?: return@mapNotNull null
+                val name = imageHeader.attr("title")
+                newSearchResponse(name = name, url = cUrl) {
+                    posterUrl = imageHeader.selectFirst("img")?.attr("src")
+                }
             }
-        }
         return HeadMainPageResponse(url, returnValue)
     }
 
@@ -114,7 +116,7 @@ object KolNovelProvider : MainAPI() {
     override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
         val name = document.select("h1.entry-title").text()
-        val authors = document.select("div.serl:contains(الكاتب)").text().replace("الكاتب","")
+        val authors = document.select("div.serl:contains(الكاتب)").text().replace("الكاتب", "")
 
         val data: ArrayList<ChapterData> = ArrayList()
         val chapterHeaders = document.select("li[data-id] > a")//.eplister ul
@@ -132,8 +134,13 @@ object KolNovelProvider : MainAPI() {
             tags = document.select("div.genxed a").map { it.text() }
             posterUrl = document.select("div.sertothumb > img").attr("src")
             synopsis = document.select("div.entry-content p:first-of-type").text()
-            setStatus(document.selectFirst("div.sertoinfo > div.sertostat > span")?.text()?.lowercase(Locale.getDefault()))
-            score = Score.from10(document.selectFirst("div.rating > strong")?.text()?.replace("درجة", ""))
+            setStatus(
+                document.selectFirst("div.sertoinfo > div.sertostat > span")?.text()
+                    ?.lowercase(Locale.getDefault())
+            )
+            score = Score.from10(
+                document.selectFirst("div.rating > strong")?.text()?.replace("درجة", "")
+            )
         }
     }
 }

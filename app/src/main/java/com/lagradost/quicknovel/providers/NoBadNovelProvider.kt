@@ -53,25 +53,34 @@ object NoBadNovelProvider : MainAPI() {
 
         val title = document.selectFirst("h1")?.text()?.trim() ?: return null
 
-        val chapters = document.select(".chapter-list a[href], .chapters-list a[href]").mapNotNull { a ->
-            val chUrl = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val chName = a.text().trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            newChapterData(name = chName, url = chUrl)
-        }
+        val chapters =
+            document.select(".chapter-list a[href], .chapters-list a[href]").mapNotNull { a ->
+                val chUrl = a.attr("href").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val chName = a.text().trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                newChapterData(name = chName, url = chUrl)
+            }
 
         return newStreamResponse(name = title, url = url, data = chapters) {
             this.posterUrl = fixUrlNull(
-                document.selectFirst("img[src*=cdn.nobadnovel], div.thumb img, .series-thumb img, img.object-cover")?.attr("src")
+                document.selectFirst("img[src*=cdn.nobadnovel], div.thumb img, .series-thumb img, img.object-cover")
+                    ?.attr("src")
             )
 
-            this.synopsis = document.selectFirst("#intro .content, .description, .summary-content, .novel-description")?.text()?.trim()
+            this.synopsis =
+                document.selectFirst("#intro .content, .description, .summary-content, .novel-description")
+                    ?.text()?.trim()
 
-            this.author = document.selectFirst("span.author, .info-item a[href*=author], body > div > main > div.bg-base-100.sm\\:bg-base-200.py-4.astro-HWRQY3JX > div > div.mx-4.sm\\:mx-0.sm\\:flex.relative.astro-HWRQY3JX > div > div.sm\\:grow.astro-HWRQY3JX > div.mt-3.sm\\:mt-4.text-sm.md\\:text-base.astro-HWRQY3JX > spna")?.text()?.trim()
+            this.author =
+                document.selectFirst("span.author, .info-item a[href*=author], body > div > main > div.bg-base-100.sm\\:bg-base-200.py-4.astro-HWRQY3JX > div > div.mx-4.sm\\:mx-0.sm\\:flex.relative.astro-HWRQY3JX > div > div.sm\\:grow.astro-HWRQY3JX > div.mt-3.sm\\:mt-4.text-sm.md\\:text-base.astro-HWRQY3JX > spna")
+                    ?.text()?.trim()
             this.tags = document.select(".genres a, .tags a, a[href*='/genre/']").mapNotNull {
                 it.text().trim().takeIf { text -> text.isNotEmpty() }
             }
 
-            setStatus(document.selectFirst("span.status, .info-item:contains(Status) span, .badge, .status-value")?.text())
+            setStatus(
+                document.selectFirst("span.status, .info-item:contains(Status) span, .badge, .status-value")
+                    ?.text()
+            )
         }
     }
 

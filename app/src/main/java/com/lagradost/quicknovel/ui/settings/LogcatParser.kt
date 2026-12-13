@@ -23,6 +23,7 @@ fun Instant.toHumanReadable(): String {
     }
     return formatter.format(Date(this.toEpochMilliseconds()))
 }
+
 @Immutable
 data class LogcatItem(
     val date: Instant,

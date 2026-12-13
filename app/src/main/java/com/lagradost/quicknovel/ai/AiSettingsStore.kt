@@ -13,7 +13,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 class AiSettingsStore(context: Context) : AiSettingsPersistence {
-    private val file = AtomicFile(File(context.applicationContext.noBackupFilesDir, "ai_provider_settings.enc"))
+    private val file =
+        AtomicFile(File(context.applicationContext.noBackupFilesDir, "ai_provider_settings.enc"))
     private val encryption = AiSettingsEncryption(::key)
 
     override suspend fun load(): AiSettings =
@@ -50,7 +51,10 @@ class AiSettingsStore(context: Context) : AiSettingsPersistence {
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
             .apply {
                 init(
-                    KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    KeyGenParameterSpec.Builder(
+                        alias,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                    )
                         .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                         .setKeySize(256)

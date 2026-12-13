@@ -68,9 +68,15 @@ class ReaderAiProgressOverlayTest {
                     val store =
                         object : AiSettingsPersistence {
                             override suspend fun load() =
-                                AiSettings().withConfig(AiProviderConfig("fixture-key", "fixture-model"))
+                                AiSettings().withConfig(
+                                    AiProviderConfig(
+                                        "fixture-key",
+                                        "fixture-model"
+                                    )
+                                )
 
-                            override suspend fun save(settings: AiSettings) = error("No settings writes expected")
+                            override suspend fun save(settings: AiSettings) =
+                                error("No settings writes expected")
                         }
                     val api =
                         object : AiSummaryApi {
@@ -103,7 +109,15 @@ class ReaderAiProgressOverlayTest {
                             onVisibilityChanged = {},
                         )
                     dialog = ReaderSummaryDialog(activity, controller)
-                    controller.open(AiChapter("book", "chapter", "Novel", "Chapter 4", "Original text"), "en")
+                    controller.open(
+                        AiChapter(
+                            "book",
+                            "chapter",
+                            "Novel",
+                            "Chapter 4",
+                            "Original text"
+                        ), "en"
+                    )
                     dialog!!.render(controller.state.value)
                     controller.generate()
                     overlay.render(controller.state.value)
@@ -140,19 +154,38 @@ class ReaderAiProgressOverlayTest {
                 scenario.onActivity {
                     // A fast result can replace Running before the collector renders it.
                     reply.complete(AiSummaryOutput("Fixture summary"))
-                    controller.open(AiChapter("book", "chapter", "Novel", "Chapter 4", "Original text"), "en")
+                    controller.open(
+                        AiChapter(
+                            "book",
+                            "chapter",
+                            "Novel",
+                            "Chapter 4",
+                            "Original text"
+                        ), "en"
+                    )
                     dialog!!.render(controller.state.value)
                     controller.generate()
                     val ready = controller.state.value as AiSummaryState.Ready
                     overlay.render(ready)
                     dialog!!.render(ready)
-                    assertSame(ready, controller.state.value) // Dismissal must not cancel the result.
+                    assertSame(
+                        ready,
+                        controller.state.value
+                    ) // Dismissal must not cancel the result.
                 }
                 onView(withText("Reader touch target")).perform(click())
                 scenario.onActivity {
                     assertEquals(3, readerTaps)
                     controller.close()
-                    controller.open(AiChapter("book", "chapter", "Novel", "Chapter 4", "Original text"), "en")
+                    controller.open(
+                        AiChapter(
+                            "book",
+                            "chapter",
+                            "Novel",
+                            "Chapter 4",
+                            "Original text"
+                        ), "en"
+                    )
                     assertTrue(controller.state.value is AiSummaryState.Saved)
                     dialog!!.render(controller.state.value)
                     controller.reuse()

@@ -13,18 +13,18 @@ import com.lagradost.quicknovel.ui.img
 
 @Immutable
 data class ResultCached(
-    val source : String,
+    val source: String,
     val name: String,
-    val apiName : String,
-    val id : Int,
-    val author : String?,
+    val apiName: String,
+    val id: Int,
+    val author: String?,
     val poster: String?,
-    val tags : List<String>?,
-    val rating : Int?,
-    val totalChapters : Int,
-    val cachedTime : Long, // milliseconds
-    val synopsis : String? = null,
-    val posterHeaders : Map<String,String>? = null,
+    val tags: List<String>?,
+    val rating: Int?,
+    val totalChapters: Int,
+    val cachedTime: Long, // milliseconds
+    val synopsis: String? = null,
+    val posterHeaders: Map<String, String>? = null,
     @JsonProperty("contentWarnings")
     val contentWarnings: List<String>?,
     @JsonProperty("genre")
@@ -34,13 +34,16 @@ data class ResultCached(
 ) {
     val isImported: Boolean get() = (apiName == IMPORT_SOURCE || apiName == IMPORT_SOURCE_PDF)
 
-    val image : UiImage? get() = img(poster)
+    val image: UiImage? get() = img(poster)
 
     override fun hashCode(): Int {
         return id
     }
-    val currentTotalChapters:Int get() = (
-            getKey(RESULT_BOOKMARK, this.id.toString()) as? ResultCached
-            )?.totalChapters ?: totalChapters
-    val lastChapterRead:Int get() = getKey<Int>(EPUB_CURRENT_POSITION, this.name)?.let{it+1}?:0
+
+    val currentTotalChapters: Int
+        get() = (
+                getKey(RESULT_BOOKMARK, this.id.toString()) as? ResultCached
+                )?.totalChapters ?: totalChapters
+    val lastChapterRead: Int
+        get() = getKey<Int>(EPUB_CURRENT_POSITION, this.name)?.let { it + 1 } ?: 0
 }

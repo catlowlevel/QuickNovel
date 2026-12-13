@@ -41,7 +41,20 @@ internal class TTSAbbreviations(private val text: String) {
         private val continuations = setOf("e.g", "i.e", "vs", "cf", "esp")
         private val suffixes = setOf("jr", "sr", "etc")
         private val numbered = setOf("no", "ch", "chap", "vol", "fig", "pp", "p", "sec", "pt")
-        private val months = setOf("jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec")
+        private val months = setOf(
+            "jan",
+            "feb",
+            "mar",
+            "apr",
+            "jun",
+            "jul",
+            "aug",
+            "sep",
+            "sept",
+            "oct",
+            "nov",
+            "dec"
+        )
         private val sentenceStarters =
             setOf(
                 "he",
@@ -73,7 +86,21 @@ internal class TTSAbbreviations(private val text: String) {
                 "next",
             )
         private val extensions =
-            setOf("com", "org", "net", "edu", "gov", "io", "co", "uk", "txt", "epub", "pdf", "json", "html")
+            setOf(
+                "com",
+                "org",
+                "net",
+                "edu",
+                "gov",
+                "io",
+                "co",
+                "uk",
+                "txt",
+                "epub",
+                "pdf",
+                "json",
+                "html"
+            )
         private val dotted = Regex("(?<![\\p{L}\\p{N}])(?:\\p{L}\\.){2,}")
         private val addresses =
             Regex(
@@ -89,12 +116,13 @@ internal class TTSAbbreviations(private val text: String) {
             var end = match.range.last + 1
             while (
                 end > match.range.first &&
-                    (text[end - 1] in TERMINALS || text[end - 1] in CLOSERS || text[end - 1] in ",;:")
+                (text[end - 1] in TERMINALS || text[end - 1] in CLOSERS || text[end - 1] in ",;:")
             ) end--
             for (index in match.range.first until end) protected[index] = true
         }
         for (match in dotted.findAll(text)) {
-            for (index in match.range.first until match.range.last) if (text[index] == '.') protected[index] = true
+            for (index in match.range.first until match.range.last) if (text[index] == '.') protected[index] =
+                true
             acronyms[match.range.last] = match.value.dropLast(1).lowercase(Locale.ROOT)
         }
     }
@@ -115,11 +143,12 @@ internal class TTSAbbreviations(private val text: String) {
             // Keep apostrophes inside a title, without consuming surrounding quotation marks.
             val internalApostrophe =
                 character in "'’" && wordStart > 1 &&
-                    text[wordStart - 2].isLetter() && text[wordStart].isLetter()
+                        text[wordStart - 2].isLetter() && text[wordStart].isLetter()
             if (!character.isLetter() && !internalApostrophe) break
             wordStart--
         }
-        val word = acronym ?: text.substring(wordStart, period).replace('’', '\'').lowercase(Locale.ROOT)
+        val word =
+            acronym ?: text.substring(wordStart, period).replace('’', '\'').lowercase(Locale.ROOT)
         var afterClosers = period + 1
         while (afterClosers < limit && text[afterClosers] in CLOSERS) afterClosers++
         val next = skipWhitespace(text, afterClosers, limit)
@@ -130,8 +159,8 @@ internal class TTSAbbreviations(private val text: String) {
         val nextInitial = nextWord.length == 1 && text.getOrNull(wordEnd) == '.'
         val startsSentence =
             nextWord.firstOrNull()?.isUpperCase() == true &&
-                nextWord.lowercase(Locale.ROOT) in sentenceStarters &&
-                !nextInitial
+                    nextWord.lowercase(Locale.ROOT) in sentenceStarters &&
+                    !nextInitial
         if (word in continuations) return true
         if ((word in numbered || word in months) && text[next].isDigit()) return true
         if (word in titles || word in placePrefixes) {
@@ -145,14 +174,19 @@ internal class TTSAbbreviations(private val text: String) {
             var previousStart = previousEnd
             while (previousStart > 0 && text[previousStart - 1].isLetter()) previousStart--
             val standalone = word == "ma'am" || word in placePrefixes ||
-                text.substring(previousStart, previousEnd).lowercase(Locale.ROOT) in setOf("a", "an")
+                    text.substring(previousStart, previousEnd).lowercase(Locale.ROOT) in setOf(
+                "a",
+                "an"
+            )
             return nextWord.isNotEmpty() && !(standalone && startsSentence)
         }
         if (word in suffixes || acronym != null) {
             if (text[next] in ",;:—–-") return true
             return nextWord.isNotEmpty() && !startsSentence
         }
-        if (period - wordStart == 1 && text[wordStart].isUpperCase() && nextWord.firstOrNull()?.isUpperCase() == true) {
+        if (period - wordStart == 1 && text[wordStart].isUpperCase() && nextWord.firstOrNull()
+                ?.isUpperCase() == true
+        ) {
             return !startsSentence
         }
         // Dots inside lower-case domains/file names are not sentence endings. A capitalized

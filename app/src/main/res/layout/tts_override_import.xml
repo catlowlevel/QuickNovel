@@ -38,6 +38,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:visibility="gone">
+
         <Button
             android:id="@+id/select_all"
             style="@style/Widget.AppCompat.Button.Borderless"
@@ -46,6 +47,7 @@
             android:layout_weight="1"
             android:textAllCaps="false"
             android:text="@string/tts_import_select_all" />
+
         <Button
             android:id="@+id/clear_all"
             style="@style/Widget.AppCompat.Button.Borderless"
@@ -76,6 +78,7 @@
         android:layout_height="300dp"
         android:clipToPadding="false"
         android:scrollIndicators="top|bottom">
+
         <LinearLayout
             android:id="@+id/rows"
             android:layout_width="match_parent"

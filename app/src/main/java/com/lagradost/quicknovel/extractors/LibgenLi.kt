@@ -12,7 +12,7 @@ class LibgenLi : ExtractorApi() {
     override val requiresReferer = false
 
     @WorkerThread
-    override suspend fun getUrl(link : DownloadExtractLink): List<DownloadLinkType>? {
+    override suspend fun getUrl(link: DownloadExtractLink): List<DownloadLinkType>? {
         val document = link.get().document
         val url = fixUrlNull(document.selectFirst("tbody>tr>td>a")?.attr("href"))
         return listOf(

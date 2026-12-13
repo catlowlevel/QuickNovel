@@ -61,7 +61,11 @@ private fun Regex.validateReplacement(replacement: String) {
 
 internal data class TTSOverrideMatch(val start: Int, val end: Int)
 
-internal data class TTSOverridePreview(val text: String, val matches: List<TTSOverrideMatch>, val matchCount: Int)
+internal data class TTSOverridePreview(
+    val text: String,
+    val matches: List<TTSOverrideMatch>,
+    val matchCount: Int
+)
 
 /** UTF-16 speech characters mapped back to displayed chapter coordinates. */
 internal data class TTSMappedText(
@@ -117,7 +121,10 @@ internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
     fun replace(text: String): String =
         replacements.fold(text) { result, replacement ->
             with(replacement) {
-                if (isRegex) pattern.replace(result, this.text) else pattern.replace(result) { this.text }
+                if (isRegex) pattern.replace(
+                    result,
+                    this.text
+                ) else pattern.replace(result) { this.text }
             }
         }
 
@@ -137,7 +144,8 @@ internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
             val matcher = replacement.pattern.toPattern().matcher(current)
             val result = StringBuffer()
             val nextSources = mutableListOf<TTSOverrideMatch>()
-            val template = if (replacement.isRegex) replacement.text else Matcher.quoteReplacement(replacement.text)
+            val template =
+                if (replacement.isRegex) replacement.text else Matcher.quoteReplacement(replacement.text)
             var previousEnd = 0
             while (matcher.find()) {
                 count++

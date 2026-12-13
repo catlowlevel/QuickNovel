@@ -114,16 +114,17 @@ open class NovelBinAPI : AllNovelAPI() {
                 newSearchResponse(
                     name = a.text(),
                     url = fixUrlNull(a.attr("href")) ?: return@mapNotNull null,
-                ){
+                ) {
                     posterUrl = fixUrlNull(element.selectFirst("img")?.attr("src"))
                 }
             })
     }
 
-    private fun getRelated(dc: Document): List<SearchResponse>{
+    private fun getRelated(dc: Document): List<SearchResponse> {
         return dc.select("section.related-novels > ul > li > a").mapNotNull { element ->
             val href = element.attr("href") ?: return@mapNotNull null
-            val title = element.selectFirst(".related-novel__title")?.text() ?: return@mapNotNull null
+            val title =
+                element.selectFirst(".related-novel__title")?.text() ?: return@mapNotNull null
             newSearchResponse(
                 name = title,
                 url = href
@@ -163,20 +164,25 @@ open class NovelBinAPI : AllNovelAPI() {
         }
 
         return newStreamResponse(name, url, data) {
-            val infoDivs = document.select("div.info > div").takeIf{ !it.isEmpty() } ?: document.select("ul.info > li")
+            val infoDivs = document.select("div.info > div").takeIf { !it.isEmpty() }
+                ?: document.select("ul.info > li")
 
             author = infoDivs.find { it.text().contains("Author:") }?.selectFirst("a")?.text()
-            tags = infoDivs.find { it.text().contains("Genre") }?.select("a")?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
+            tags = infoDivs.find { it.text().contains("Genre") }?.select("a")
+                ?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
 
             val imgElement = document.selectFirst("div.book img")
             posterUrl = fixUrlNull(
-                imgElement?.attr("src").takeIf { !it.isNullOrBlank() }  ?: imgElement?.attr("data-src")
+                imgElement?.attr("src").takeIf { !it.isNullOrBlank() }
+                    ?: imgElement?.attr("data-src")
             )
             synopsis = document.selectFirst("div.desc-text")?.text()
             peopleVoted =
                 document.selectFirst(" div.small > em > strong:nth-child(3) > span")?.text()
                     ?.toIntOrNull() ?: 0
-            score = Score.from10(document.selectFirst("div.small > em > strong:nth-child(1) > span")?.text())
+            score = Score.from10(
+                document.selectFirst("div.small > em > strong:nth-child(1) > span")?.text()
+            )
             related = getRelated(document)
             reviewData = url
             setStatus(infoDivs.find { it.text().contains("Status:") }?.selectFirst("a")?.text())
@@ -185,7 +191,8 @@ open class NovelBinAPI : AllNovelAPI() {
 
     override suspend fun loadReviews(url: String, page: Int, data: String?): List<UserReview> {
         val slug = url.removeSuffix("/").substringAfter("/book/")
-        val realUrl = "$mainUrl/api-web/novels/$slug/comments?page=$page&limit=10&sort=most-liked&scope=novel"
+        val realUrl =
+            "$mainUrl/api-web/novels/$slug/comments?page=$page&limit=10&sort=most-liked&scope=novel"
 
         val response = app.get(realUrl).parsedSafe<ReviewResponse>()
 
@@ -198,6 +205,7 @@ open class NovelBinAPI : AllNovelAPI() {
             }
         } ?: emptyList()
     }
+
     data class ReviewResponse(@JsonProperty("items") val items: List<ReviewItem>?)
 
     data class ReviewItem(

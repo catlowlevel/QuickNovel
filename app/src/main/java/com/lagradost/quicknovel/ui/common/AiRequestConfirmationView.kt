@@ -102,14 +102,18 @@ class AiRequestConfirmationView(context: Context) : LinearLayout(context) {
                     setCardBackgroundColor(ColorUtils.setAlphaComponent(textColor, 10))
                     isClickable = true
                     isFocusable = true
-                    contentDescription = context.getString(R.string.ai_summary_profile_choice, description)
+                    contentDescription =
+                        context.getString(R.string.ai_summary_profile_choice, description)
                     addView(row)
                     setOnClickListener { onConfigurationClick() }
                 }
             ViewCompat.setAccessibilityDelegate(
                 selector,
                 object : AccessibilityDelegateCompat() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfoCompat
+                    ) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
                         info.className = "android.widget.Button"
                     }

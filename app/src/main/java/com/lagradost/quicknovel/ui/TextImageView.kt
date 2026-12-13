@@ -8,5 +8,5 @@ class TextImageView : androidx.appcompat.widget.AppCompatImageView {
 
     internal constructor(c: Context, attrs: AttributeSet?) : super(c, attrs)
 
-    var url : String? = null
+    var url: String? = null
 }

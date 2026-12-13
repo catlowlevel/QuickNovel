@@ -302,7 +302,7 @@ object BookLimiter {
              * We need to actually check this, because the user might have paused,
              * but the function was cancelled
              * */
-            if(waitForAction(handle)) {
+            if (waitForAction(handle)) {
                 return true
             }
             lambda()

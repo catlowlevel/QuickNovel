@@ -11,7 +11,10 @@ class TTSAbbreviationsTest {
             val abbreviations = TTSAbbreviations(text)
             val start = text.indexOf(name)
             for (offset in name.indices.filter { name[it] == '.' }) {
-                assertTrue("Keep $name together", abbreviations.continuesPeriod(start + offset, text.length))
+                assertTrue(
+                    "Keep $name together",
+                    abbreviations.continuesPeriod(start + offset, text.length)
+                )
             }
             assertFalse(abbreviations.continuesPeriod(text.indexOf(". We"), text.length))
         }
@@ -36,15 +39,28 @@ class TTSAbbreviationsTest {
         assertFalse(abbreviations.continuesPeriod(text.indexOf(". She"), text.length))
 
         val standalone = "The last person was I. He left."
-        assertFalse(TTSAbbreviations(standalone).continuesPeriod(standalone.indexOf("I.") + 1, standalone.length))
+        assertFalse(
+            TTSAbbreviations(standalone).continuesPeriod(
+                standalone.indexOf("I.") + 1,
+                standalone.length
+            )
+        )
     }
 
     @Test
     fun knownAmbiguousFormsUseContextAndUnknownShortWordsDoNotGetGuessedAway() {
-        for (text in listOf("Ask Mr. 42 for help.", "Visit Mt. Pine before noon.", "Ask Ma’am. Lee for help.")) {
+        for (text in listOf(
+            "Ask Mr. 42 for help.",
+            "Visit Mt. Pine before noon.",
+            "Ask Ma’am. Lee for help."
+        )) {
             assertTrue(TTSAbbreviations(text).continuesPeriod(text.indexOf('.'), text.length))
         }
-        for (text in listOf("The note said Mt. It was faded.", "The guide sat. We waited.", "The label read Zrx. Taylor left.")) {
+        for (text in listOf(
+            "The note said Mt. It was faded.",
+            "The guide sat. We waited.",
+            "The label read Zrx. Taylor left."
+        )) {
             assertFalse(TTSAbbreviations(text).continuesPeriod(text.indexOf('.'), text.length))
         }
     }
@@ -58,7 +74,12 @@ class TTSAbbreviationsTest {
         assertFalse(abbreviations.continuesPeriod(text.indexOf("28.") + 2, text.length))
         assertFalse(abbreviations.continuesPeriod(text.lastIndexOf('.'), text.length))
         val missingNumber = "The reference ended with Fig. We asked for the page."
-        assertFalse(TTSAbbreviations(missingNumber).continuesPeriod(missingNumber.indexOf('.'), missingNumber.length))
+        assertFalse(
+            TTSAbbreviations(missingNumber).continuesPeriod(
+                missingNumber.indexOf('.'),
+                missingNumber.length
+            )
+        )
     }
 
     @Test

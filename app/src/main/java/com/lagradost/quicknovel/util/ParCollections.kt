@@ -54,7 +54,7 @@ suspend fun <A, B> Collection<A>.cmap(f: suspend (A) -> B): List<B> =
                     deferred.join()
                 }
                 Result.failure(e)
-            } catch (t : Throwable) {
+            } catch (t: Throwable) {
                 Result.failure(t)
             }
             // 3. Throw if something goes wrong

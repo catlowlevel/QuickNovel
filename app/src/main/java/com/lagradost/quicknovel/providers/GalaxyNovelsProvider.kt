@@ -77,7 +77,8 @@ open class GalaxyNovelsAPI : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse {
         val document = app.get(url).document
-        val title = document.selectFirst("h1")?.text()?.trim() ?: throw ErrorLoadingException("Title not found")
+        val title = document.selectFirst("h1")?.text()?.trim()
+            ?: throw ErrorLoadingException("Title not found")
 
         val chapters = mutableListOf<ChapterData>()
         val indexUrl = document.selectFirst("[data-wor-chapters-container]")
@@ -87,12 +88,13 @@ open class GalaxyNovelsAPI : MainAPI() {
             runCatching {
                 val index = app.get(indexUrl).parsed<ChaptersIndexJson>()
                 index.chapters.forEach { ch ->
-                    chapters.add(newChapterData(
-                        ch.label + (if (ch.title.isNullOrBlank()) "" else ": ${ch.title}"),
-                        "${url.removeSuffix("/")}/chapter-${ch.id}/"
-                    ) {
-                        dateOfRelease = ch.dateIso
-                    })
+                    chapters.add(
+                        newChapterData(
+                            ch.label + (if (ch.title.isNullOrBlank()) "" else ": ${ch.title}"),
+                            "${url.removeSuffix("/")}/chapter-${ch.id}/"
+                        ) {
+                            dateOfRelease = ch.dateIso
+                        })
                 }
             }
         }
@@ -102,7 +104,8 @@ open class GalaxyNovelsAPI : MainAPI() {
                 val link = el.selectFirst("h3 a") ?: el.selectFirst("a.wor-novel-chapter-item__num")
                 val chName = link?.text()?.trim() ?: "Chapter"
                 val chUrl = link?.attr("href") ?: return@forEach
-                val releaseTime = el.selectFirst("time")?.attr("datetime")?.split("T")?.firstOrNull()
+                val releaseTime =
+                    el.selectFirst("time")?.attr("datetime")?.split("T")?.firstOrNull()
 
                 chapters.add(newChapterData(chName, chUrl) {
                     dateOfRelease = releaseTime
@@ -132,7 +135,8 @@ open class GalaxyNovelsAPI : MainAPI() {
         }
 
         val document = app.get(url).document
-        val content = document.selectFirst("article.wor-chapter-content, .wor-chapter-text, .entry-content")
+        val content =
+            document.selectFirst("article.wor-chapter-content, .wor-chapter-text, .entry-content")
         content?.select("script, style, .ads, .adsbygoogle, iframe")?.remove()
         return content?.html()
     }

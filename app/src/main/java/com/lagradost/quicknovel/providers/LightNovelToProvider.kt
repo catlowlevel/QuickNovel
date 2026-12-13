@@ -155,8 +155,9 @@ object LightNovelToProvider : MainAPI() {
 
         return newStreamResponse(title, novelUrl, chapters) {
             this.posterUrl = document.selectFirst("meta[property='og:image']")?.attr("content")
-            this.author = book?.author?.mapNotNull { it.name?.trim()?.takeIf { n -> n.isNotEmpty() } }
-                ?.joinToString(", ")?.takeIf { it.isNotBlank() }
+            this.author =
+                book?.author?.mapNotNull { it.name?.trim()?.takeIf { n -> n.isNotEmpty() } }
+                    ?.joinToString(", ")?.takeIf { it.isNotBlank() }
             this.synopsis = document.selectFirst("meta[name='description']")?.attr("content")
             this.tags = book?.genre?.mapNotNull { it.trim().takeIf { g -> g.isNotEmpty() } }
             setStatus(book?.creativeWorkStatus)

@@ -316,7 +316,13 @@ class ResultViewModel2(
                 // how?
                 this
             } else {
-                copy(response = response.copy(downloadState = ImmutableSearchResponse.defaultDownloadState(id)))
+                copy(
+                    response = response.copy(
+                        downloadState = ImmutableSearchResponse.defaultDownloadState(
+                            id
+                        )
+                    )
+                )
             }
         }
     }
@@ -333,7 +339,8 @@ class ResultViewModel2(
             } else {
                 copy(
                     response = response.copy(
-                        downloadState = item.response.downloadState ?: ImmutableSearchResponse.defaultDownloadState(id)
+                        downloadState = item.response.downloadState
+                            ?: ImmutableSearchResponse.defaultDownloadState(id)
                     ),
                     chapters = item.response.downloadState?.let { downloadState ->
                         chapters?.filterBy(newFilter = chapters.filtering.copy(downloaded = downloadState.downloadedChapters))
@@ -454,7 +461,9 @@ class ResultViewModel2(
             }
 
             ResultPageAction.Reload -> loadResponse()
-            ResultPageAction.OpenInBrowser -> com.lagradost.quicknovel.util.AppUtils.openInAppBrowser(url)
+            ResultPageAction.OpenInBrowser -> com.lagradost.quicknovel.util.AppUtils.openInAppBrowser(
+                url
+            )
 
             is ResultPageAction.SetChapterFilterMethod -> {
                 updateState {

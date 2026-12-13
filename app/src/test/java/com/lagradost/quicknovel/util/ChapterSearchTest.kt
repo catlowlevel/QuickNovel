@@ -65,8 +65,12 @@ class ChapterSearchTest {
         assertEquals(listOf(3, 1), reversed.map { it.index })
         assertEquals(0, reversed.indexOfFirst { it.index == 3 })
         assertEquals(1, reversed[1].index) // Navigation still addresses the original chapter.
-        assertEquals(listOf(1, 3), filterChapterTitles(titles, "gate", reverse = false) { it.value }.map { it.index })
-        assertEquals(listOf(3, 2, 1, 0), filterChapterTitles(titles, "", reverse = true) { it.value }.map { it.index })
+        assertEquals(
+            listOf(1, 3),
+            filterChapterTitles(titles, "gate", reverse = false) { it.value }.map { it.index })
+        assertEquals(
+            listOf(3, 2, 1, 0),
+            filterChapterTitles(titles, "", reverse = true) { it.value }.map { it.index })
         assertEquals(listOf(0, 1, 2, 3), titles.map { it.index })
     }
 

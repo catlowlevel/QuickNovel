@@ -16,26 +16,31 @@ object ReadOnlineFreeBookProvider : MainAPI() {
 
     override suspend fun loadHtml(url: String): String? {
         val document = app.get(url).document
-        val intro = document.selectFirst("div.intro_novel")?:return null
-        val title = intro.selectFirst("div.title")?.html()?:""
-        val content = intro.selectFirst("div.content_novel")?.html()?:return null
+        val intro = document.selectFirst("div.intro_novel") ?: return null
+        val title = intro.selectFirst("div.title")?.html() ?: ""
+        val content = intro.selectFirst("div.content_novel")?.html() ?: return null
         return "$title<br>$content"
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
         val document =
-                app.get("$mainUrl/index/search/q/${
+            app.get(
+                "$mainUrl/index/search/q/${
                     query.lowercase().replace(" ", "%20")
-                }").document
+                }"
+            ).document
 
-        return document.select("div.section-left div.capnhat div.section-bottom div div.item").mapNotNull { parent ->
-            val title = parent.selectFirst("div.title")?.text()?.trim() ?: return@mapNotNull null
-            val novelUrl = fixUrlNull(parent.selectFirst("div.title a")?.attr("href"))?: return@mapNotNull null
-            newSearchResponse(title, novelUrl) {
-                posterHeaders = mapOf(DefaultImagesHeaders.useIgnore500Header)
-                posterUrl =  fixUrlNull(parent.selectFirst("div.images a img")?.attr("src"))
+        return document.select("div.section-left div.capnhat div.section-bottom div div.item")
+            .mapNotNull { parent ->
+                val title =
+                    parent.selectFirst("div.title")?.text()?.trim() ?: return@mapNotNull null
+                val novelUrl = fixUrlNull(parent.selectFirst("div.title a")?.attr("href"))
+                    ?: return@mapNotNull null
+                newSearchResponse(title, novelUrl) {
+                    posterHeaders = mapOf(DefaultImagesHeaders.useIgnore500Header)
+                    posterUrl = fixUrlNull(parent.selectFirst("div.images a img")?.attr("src"))
+                }
             }
-        }
     }
 
     override suspend fun load(url: String): LoadResponse {
@@ -45,7 +50,7 @@ object ReadOnlineFreeBookProvider : MainAPI() {
         val chapterData = document.select("div.list_chapter div.list-page-novel table tbody tr")
 
         val data = chapterData.mapNotNull { c ->
-            val a = c.selectFirst("td a")?:return@mapNotNull null
+            val a = c.selectFirst("td a") ?: return@mapNotNull null
             val cUrl = a.attr("href")
             val cName = a.text()
             newChapterData(cName, cUrl)
@@ -55,7 +60,8 @@ object ReadOnlineFreeBookProvider : MainAPI() {
             val infoDivs = document.select("div.desc ul")
 
             author = infoDivs.find { it.text().contains("Author:") }?.selectFirst("a")?.text()
-            tags = infoDivs.find { it.text().contains("Category") }?.select("a")?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
+            tags = infoDivs.find { it.text().contains("Category") }?.select("a")
+                ?.mapNotNull { it.text().takeIf { t -> t.trim().isNotBlank() } }
 
             val imgElement = document.selectFirst("div.images img")
             posterUrl = fixUrlNull(imgElement?.attr("src"))

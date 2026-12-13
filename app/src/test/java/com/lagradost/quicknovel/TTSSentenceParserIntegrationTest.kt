@@ -9,14 +9,23 @@ class TTSSentenceParserIntegrationTest {
         val text = "“Well-known...” said Dr. Smith. Then he left."
         val lines = TTSHelper.ttsParseText(text, 6)
         assertEquals(2, lines.size)
-        for (line in lines) assertEquals(text.substring(line.startChar, line.endChar), line.speakOutMsg)
+        for (line in lines) assertEquals(
+            text.substring(line.startChar, line.endChar),
+            line.speakOutMsg
+        )
         val highlights =
             TTSReaderOverrideHighlights().apply {
                 updateRules(listOf(TTSWordOverride(find = "Smith", replacement = "Smyth")))
             }
         val start = text.indexOf("Smith")
-        assertEquals(listOf(TTSOverrideMatch(start, start + 5)), highlights.forParagraph(lines, 6, 0, text.length))
-        assertEquals(text.substring(0, text.indexOf(" Then")), text.substring(lines[0].startChar, lines[0].endChar))
+        assertEquals(
+            listOf(TTSOverrideMatch(start, start + 5)),
+            highlights.forParagraph(lines, 6, 0, text.length)
+        )
+        assertEquals(
+            text.substring(0, text.indexOf(" Then")),
+            text.substring(lines[0].startChar, lines[0].endChar)
+        )
     }
 
     @Test
@@ -27,7 +36,10 @@ class TTSSentenceParserIntegrationTest {
             TTSReaderOverrideHighlights().apply {
                 updateRules(listOf(TTSWordOverride(find = "再见", replacement = "回头见")))
             }
-        assertEquals(listOf(TTSOverrideMatch(3, 5)), highlights.forParagraph(lines, 6, 0, text.length))
+        assertEquals(
+            listOf(TTSOverrideMatch(3, 5)),
+            highlights.forParagraph(lines, 6, 0, text.length)
+        )
     }
 
     @Test
@@ -75,7 +87,9 @@ class TTSSentenceParserIntegrationTest {
         assertEquals(listOf("him."), highlights.map { text.substring(it.start, it.end) })
         assertEquals(text.indexOf("him"), highlights.single().start)
         assertEquals(spoken.first().endChar, highlights.single().end)
-        assertEquals(listOf("The A.I. watched him.", "Another sentence."), spoken.map { it.speakOutMsg })
+        assertEquals(
+            listOf("The A.I. watched him.", "Another sentence."),
+            spoken.map { it.speakOutMsg })
     }
 
     @Test(timeout = 3_000)

@@ -12,7 +12,10 @@ class TTSPlaybackProgressTest {
     fun progressCountsCompletedSentencesAndOnlyFinishesAfterTheLastSentence() {
         val chapterLines = lines(chapter = 3, count = 5)
         assertEquals(0, TTSPlaybackProgress.from(chapterLines, 0)?.progress)
-        assertEquals(2_000, TTSPlaybackProgress.from(chapterLines, 0, sentenceFinished = true)?.progress)
+        assertEquals(
+            2_000,
+            TTSPlaybackProgress.from(chapterLines, 0, sentenceFinished = true)?.progress
+        )
         assertEquals(8_000, TTSPlaybackProgress.from(chapterLines, 4)?.progress)
         assertEquals(
             TTSPlaybackProgress.MAX,

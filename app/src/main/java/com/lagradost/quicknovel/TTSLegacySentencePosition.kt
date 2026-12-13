@@ -19,7 +19,9 @@ internal fun legacyTtsSentenceCharacter(text: String, sentence: Int): Int? {
         val boundary = boundaryText.indexOfAny(charArrayOf('.', '\n', ';', '?', ':'), cursor)
         var end = if (boundary < 0) text.length else boundary + 1
         while (end > cursor && text[end - 1] == '\n') end--
-        val speech = text.substring(cursor, end).map { if (it in "-<>_^«»「」—–¿*~\u200c") ' ' else it }.joinToString("")
+        val speech =
+            text.substring(cursor, end).map { if (it in "-<>_^«»「」—–¿*~\u200c") ' ' else it }
+                .joinToString("")
         if (Regex("[A-z0-9]").containsMatchIn(speech)) {
             if (ordinal == sentence) return cursor
             ordinal++

@@ -146,11 +146,13 @@ fun MainPageScreen(state: MainPageState, action: (MainPageAction) -> Unit) {
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-        Column(Modifier.fillMaxSize().padding(
-            start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
-            end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
-            top = innerPadding.calculateTopPadding(),
-        )) {
+        Column(
+            Modifier.fillMaxSize().padding(
+                start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
+                top = innerPadding.calculateTopPadding(),
+            )
+        ) {
             val error = if (state.openQuery) state.query.error else state.filter.error
             if (error != null) BrowserRecovery(
                 onRetry = { action(MainPageAction.Retry) },

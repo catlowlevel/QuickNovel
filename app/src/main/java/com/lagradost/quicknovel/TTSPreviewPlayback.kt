@@ -84,7 +84,8 @@ internal fun splitTTSPreviewText(text: String, limit: Int): List<String> {
         var end = minOf(start + limit, text.length)
         if (end < text.length) {
             if (text[end - 1].isHighSurrogate() && text[end].isLowSurrogate()) end--
-            val boundary = (end - 1 downTo start + (end - start) / 2).firstOrNull { text[it].isWhitespace() }
+            val boundary =
+                (end - 1 downTo start + (end - start) / 2).firstOrNull { text[it].isWhitespace() }
             if (boundary != null) end = boundary + 1
         }
         val chunk = text.substring(start, end)

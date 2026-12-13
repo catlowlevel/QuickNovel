@@ -51,13 +51,25 @@ class JoinedSentenceHighlightsTest {
         val sentences = listOf(JoinedSentenceRange(100, 130))
         assertEquals(
             listOf(JoinedSentenceRange(0, 5), JoinedSentenceRange(12, 20)),
-            joinedHighlightsForParagraph(sentences, 105, 125, listOf(TTSOverrideMatch(8, 12), TTSOverrideMatch(5, 10))),
+            joinedHighlightsForParagraph(
+                sentences,
+                105,
+                125,
+                listOf(TTSOverrideMatch(8, 12), TTSOverrideMatch(5, 10))
+            ),
         )
         assertEquals(
             listOf(JoinedSentenceRange(5, 10)),
             joinedHighlightsForParagraph(sentences, 95, 110, listOf(TTSOverrideMatch(10, 20))),
         )
-        assertTrue(joinedHighlightsForParagraph(sentences, 100, 130, listOf(TTSOverrideMatch(0, 30))).isEmpty())
+        assertTrue(
+            joinedHighlightsForParagraph(
+                sentences,
+                100,
+                130,
+                listOf(TTSOverrideMatch(0, 30))
+            ).isEmpty()
+        )
         assertTrue(joinedHighlightsForParagraph(sentences, 130, 150, emptyList()).isEmpty())
         assertTrue(joinedHighlightsForParagraph(sentences, 100, 100, emptyList()).isEmpty())
     }
@@ -82,14 +94,20 @@ class JoinedSentenceHighlightsTest {
     @Test
     fun unmodifiedTextAndProtectedStructuresNeverReceiveJoinedHighlights() {
         for (source in
-            listOf("", "One complete sentence.", "Chapter 4\n\nHe was there.", "He stopped.\n\nThen left.")) {
+        listOf(
+            "",
+            "One complete sentence.",
+            "Chapter 4\n\nHe was there.",
+            "He stopped.\n\nThen left."
+        )) {
             assertTrue(highlights(source).isEmpty())
         }
     }
 
     @Test
     fun repeatedWordsOnlyHighlightTheActualAppendedOccurrence() {
-        val source = "He saw the old station. He returned to\n\nthe old station. The lights were on."
+        val source =
+            "He saw the old station. He returned to\n\nthe old station. The lights were on."
         val plan = ParagraphFormatting.plan(source)
         val text = plan.apply(source)
         val start = text.indexOf("the old station", text.indexOf("returned"))
@@ -103,7 +121,10 @@ class JoinedSentenceHighlightsTest {
         val plan = ParagraphFormatting.plan(source)
         val text = plan.apply(source)
         val start = text.indexOf("the office")
-        assertEquals(listOf(JoinedSentenceRange(start, start + "the office.".length)), joinedSentenceRanges(text, plan))
+        assertEquals(
+            listOf(JoinedSentenceRange(start, start + "the office.".length)),
+            joinedSentenceRanges(text, plan)
+        )
     }
 
     @Test
@@ -111,6 +132,9 @@ class JoinedSentenceHighlightsTest {
         val source = "😀 He looked at\n\nher."
         val plan = ParagraphFormatting.plan(source)
         val text = plan.apply(source)
-        assertEquals(listOf(JoinedSentenceRange(text.indexOf("her"), text.length)), joinedSentenceRanges(text, plan))
+        assertEquals(
+            listOf(JoinedSentenceRange(text.indexOf("her"), text.length)),
+            joinedSentenceRanges(text, plan)
+        )
     }
 }

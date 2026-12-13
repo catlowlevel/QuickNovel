@@ -120,7 +120,8 @@ object SyosetuProvider : MainAPI() {
     override suspend fun loadHtml(url: String): String? {
         val document = app.get(url).document
         val content = document.selectFirst(".p-novel__body, #novel_honbun") ?: return null
-        content.select(".p-novel__parent, .p-novel__number, .c-ad, .p-novel__action, .novel_bn").remove()
+        content.select(".p-novel__parent, .p-novel__number, .c-ad, .p-novel__action, .novel_bn")
+            .remove()
 
         return content.html()
     }

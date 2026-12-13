@@ -31,7 +31,8 @@ class ReaderSummaryKeySelectionTest {
             lateinit var selectedLabel: String
             var calls = 0
             var usedConfig: AiProviderConfig? = null
-            val original = AiKeyProfile("first", "Personal", AiProviderConfig("fixture-first", "first-model"))
+            val original =
+                AiKeyProfile("first", "Personal", AiProviderConfig("fixture-first", "first-model"))
             val selected =
                 AiKeyProfile(
                     "second",
@@ -51,7 +52,8 @@ class ReaderSummaryKeySelectionTest {
                                         )
                                 )
 
-                            override suspend fun save(settings: AiSettings) = error("No global settings write expected")
+                            override suspend fun save(settings: AiSettings) =
+                                error("No global settings write expected")
                         }
                     val api =
                         object : AiSummaryApi {
@@ -70,10 +72,22 @@ class ReaderSummaryKeySelectionTest {
                     controller = AiSummaryController(scope, store, api)
                     dialog = ReaderSummaryDialog(activity, controller)
                     scope.launch { controller.state.collect(dialog::render) }
-                    originalLabel = activity.getString(R.string.ai_summary_profile_choice, "Personal · first-model")
-                    selectedLabel = activity.getString(R.string.ai_summary_profile_choice, "Alternate · second-model")
+                    originalLabel = activity.getString(
+                        R.string.ai_summary_profile_choice,
+                        "Personal · first-model"
+                    )
+                    selectedLabel = activity.getString(
+                        R.string.ai_summary_profile_choice,
+                        "Alternate · second-model"
+                    )
                     controller.open(
-                        AiChapter("harbor", "chapter-1", "Harbor", "Arrival", "A ship reaches the harbor."),
+                        AiChapter(
+                            "harbor",
+                            "chapter-1",
+                            "Harbor",
+                            "Arrival",
+                            "A ship reaches the harbor."
+                        ),
                         "en",
                     )
                 }
@@ -85,7 +99,10 @@ class ReaderSummaryKeySelectionTest {
                 onView(withText("example.com")).check(matches(isDisplayed()))
                 scenario.onActivity {
                     assertEquals(0, calls)
-                    assertEquals(selected.config, (controller.state.value as AiSummaryState.Confirm).plan.config)
+                    assertEquals(
+                        selected.config,
+                        (controller.state.value as AiSummaryState.Confirm).plan.config
+                    )
                 }
                 onView(withText(R.string.ai_summary_generate)).perform(click())
                 scenario.onActivity {

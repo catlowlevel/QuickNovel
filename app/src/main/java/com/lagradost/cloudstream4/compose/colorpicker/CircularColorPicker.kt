@@ -118,15 +118,27 @@ fun CircularColorPicker(
 
                     var change = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                         change.consume()
-                        val adjustedPosition = clampPositionToRadius(change.position, center, radius)
-                        updateColorFromPosition(adjustedPosition, center, radius, currentOnColorChange)
+                        val adjustedPosition =
+                            clampPositionToRadius(change.position, center, radius)
+                        updateColorFromPosition(
+                            adjustedPosition,
+                            center,
+                            radius,
+                            currentOnColorChange
+                        )
                     }
 
                     // Continue dragging
                     while (change != null && change.pressed) {
                         change.consume()
-                        val adjustedPosition = clampPositionToRadius(change.position, center, radius)
-                        updateColorFromPosition(adjustedPosition, center, radius, currentOnColorChange)
+                        val adjustedPosition =
+                            clampPositionToRadius(change.position, center, radius)
+                        updateColorFromPosition(
+                            adjustedPosition,
+                            center,
+                            radius,
+                            currentOnColorChange
+                        )
                         change = awaitDragOrCancellation(change.id)
                     }
 

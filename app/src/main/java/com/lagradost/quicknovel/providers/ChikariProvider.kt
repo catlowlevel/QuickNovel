@@ -114,7 +114,8 @@ object ChikariProvider : MainAPI() {
             author = data.authors?.joinToString { it.name ?: "" }
             posterUrl = data.cover ?: "https://cdn.chikari.moe/novels/${data.id}/cover.webp"
             synopsis = data.description
-            tags = (data.genres?.mapNotNull { it.name } ?: emptyList()) + (data.tags?.mapNotNull { it.name } ?: emptyList())
+            tags = (data.genres?.mapNotNull { it.name }
+                ?: emptyList()) + (data.tags?.mapNotNull { it.name } ?: emptyList())
             setStatus(data.status)
             score = Score.from10(data.rating)
         }

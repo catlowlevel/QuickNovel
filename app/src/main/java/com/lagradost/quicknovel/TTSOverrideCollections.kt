@@ -9,9 +9,9 @@ internal enum class TTSOverrideScope {
 
 internal fun TTSWordOverride.hasSameMatch(other: TTSWordOverride): Boolean =
     matchUnit == other.matchUnit &&
-    isRegex == other.isRegex &&
-        caseSensitive == other.caseSensitive &&
-        find.equals(other.find, ignoreCase = !isRegex && !caseSensitive)
+            isRegex == other.isRegex &&
+            caseSensitive == other.caseSensitive &&
+            find.equals(other.find, ignoreCase = !isRegex && !caseSensitive)
 
 internal data class TTSOverrideCollections(
     val local: List<TTSWordOverride> = emptyList(),
@@ -42,11 +42,19 @@ internal data class TTSOverrideCollections(
         }
 
     /** Also used for unsaved previews, so a scope change removes the old rule there too. */
-    fun saveRule(rule: TTSWordOverride, from: TTSOverrideScope?, to: TTSOverrideScope): TTSOverrideCollections {
+    fun saveRule(
+        rule: TTSWordOverride,
+        from: TTSOverrideScope?,
+        to: TTSOverrideScope
+    ): TTSOverrideCollections {
         if (from == to) return withRules(to, rules(to).withRule(rule))
-        val inserted = if (rules(to).any { it.id == rule.id }) rule.copy(id = UUID.randomUUID().toString()) else rule
+        val inserted = if (rules(to).any { it.id == rule.id }) rule.copy(
+            id = UUID.randomUUID().toString()
+        ) else rule
         val updated = withRules(to, rules(to) + inserted)
-        return if (from == null) updated else updated.withRules(from, rules(from).filterNot { it.id == rule.id })
+        return if (from == null) updated else updated.withRules(
+            from,
+            rules(from).filterNot { it.id == rule.id })
     }
 
     /** Local rules run first; disabled/invalid locals allow the matching global rule to apply. */
@@ -55,10 +63,13 @@ internal data class TTSOverrideCollections(
 
     fun transfer(id: String, from: TTSOverrideScope, copy: Boolean): TTSOverrideCollections {
         val rule = rules(from).firstOrNull { it.id == id } ?: return this
-        val to = if (from == TTSOverrideScope.Local) TTSOverrideScope.Global else TTSOverrideScope.Local
+        val to =
+            if (from == TTSOverrideScope.Local) TTSOverrideScope.Global else TTSOverrideScope.Local
         val destination = rules(to)
         val inserted =
-            if (copy || destination.any { it.id == id }) rule.copy(id = UUID.randomUUID().toString()) else rule
+            if (copy || destination.any { it.id == id }) rule.copy(
+                id = UUID.randomUUID().toString()
+            ) else rule
         val updated = withRules(to, destination + inserted)
         return if (copy) updated else updated.withRules(from, rules(from).filterNot { it.id == id })
     }

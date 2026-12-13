@@ -80,7 +80,10 @@ object NovelManiaProvider : MainAPI() {
      * 2. The absolute Chapter Index must be provided (start at 0).
      * 3. The number of items per page must be provided.
      */
-    private fun getPaginationPositionAndRelativeIndexAscendant(chapterBigIndex: Int, itemsPerPage: Int): Pair<Int, Int> {
+    private fun getPaginationPositionAndRelativeIndexAscendant(
+        chapterBigIndex: Int,
+        itemsPerPage: Int
+    ): Pair<Int, Int> {
         val page = (chapterBigIndex / itemsPerPage) + 1
         val index = chapterBigIndex % itemsPerPage
         return page to index
@@ -95,9 +98,17 @@ object NovelManiaProvider : MainAPI() {
             val absoluteChapterNumber = chapterData[1].toInt()
             val itemsPerPage = 50
 
-            val (page, index) = getPaginationPositionAndRelativeIndexAscendant(absoluteChapterNumber, itemsPerPage)
+            val (page, index) = getPaginationPositionAndRelativeIndexAscendant(
+                absoluteChapterNumber,
+                itemsPerPage
+            )
 
-            val apiRequestUrl = "${relativePath.replace("/novels/", "/api/novels/")}/chapters?page=$page&items=$itemsPerPage&sort=asc"
+            val apiRequestUrl = "${
+                relativePath.replace(
+                    "/novels/",
+                    "/api/novels/"
+                )
+            }/chapters?page=$page&items=$itemsPerPage&sort=asc"
             val response = app.get(apiRequestUrl).parsed<ChaptersResponse>()
 
             val chapterSlug = response.data.getOrNull(index)?.slug ?: return null
@@ -156,6 +167,7 @@ object NovelManiaProvider : MainAPI() {
             }
         }
     }
+
     data class NovelResponse(
         @JsonProperty("name") val name: String,
         @JsonProperty("description") val description: String?,
@@ -184,12 +196,14 @@ object NovelManiaProvider : MainAPI() {
     data class SearchResponseNovelMania(
         @JsonProperty("data") val data: List<Novel>,
     )
+
     data class Novel(
         @JsonProperty("cover") val cover: TypeImage?,
         @JsonProperty("slug") val slug: String?,
         @JsonProperty("title") val title: String?
     )
+
     data class TypeImage(
-        @JsonProperty("large") val large:String
+        @JsonProperty("large") val large: String
     )
 }

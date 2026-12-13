@@ -82,4 +82,5 @@ private class FabAwarePaddingValues(
 
     override fun calculateBottomPadding(): Dp = base.calculateBottomPadding() + extraBottom()
 }
+
 private val FabSpacing = 16.dp

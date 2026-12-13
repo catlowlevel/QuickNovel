@@ -15,8 +15,8 @@ internal fun epubPlaybackBookKey(book: EpubBook): String {
     val authors = metadata.authors.flatMap { listOf(it.firstname.orEmpty(), it.lastname.orEmpty()) }
     // Malformed EPUBs without an identifier still need deterministic keys across opens.
     val identity = listOf("epub-book", book.title.orEmpty()) + authors +
-        if (identifier != null) listOf("identifier", identifier) else
-            listOf("spine") + book.spine.spineReferences.map { it.resource.href.orEmpty() }
+            if (identifier != null) listOf("identifier", identifier) else
+                listOf("spine") + book.spine.spineReferences.map { it.resource.href.orEmpty() }
     return ttsPlaybackBookKey(*identity.toTypedArray())
 }
 
@@ -54,12 +54,14 @@ internal class ReaderProgressSaver<T : Any>(private val save: (T) -> Unit) {
     private var latest: T? = null
     private var saved: T? = null
 
-    @Synchronized fun update(position: T) {
+    @Synchronized
+    fun update(position: T) {
         latest = position
     }
 
     // Deliberately synchronous: ViewModel.onCleared cannot launch work in viewModelScope.
-    @Synchronized fun flush() {
+    @Synchronized
+    fun flush() {
         val position = latest ?: return
         if (position == saved) return
         save(position)

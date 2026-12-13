@@ -8,7 +8,12 @@ class TTSOverridePreviewTest {
     @Test
     fun highlightsHonorRegexCaseSettingsAndUseOriginalUtf16TextPositions() {
         val input = "😀 li Li LI Lily"
-        val rule = TTSWordOverride(find = "\\b(Li)\\b", replacement = "\$1!", isRegex = true, caseSensitive = true)
+        val rule = TTSWordOverride(
+            find = "\\b(Li)\\b",
+            replacement = "\$1!",
+            isRegex = true,
+            caseSensitive = true
+        )
         val sensitive = TTSOverrideEngine(listOf(rule)).preview(input)
         assertEquals("😀 li Li! LI Lily", sensitive.text)
         assertEquals(listOf(TTSOverrideMatch(6, 8)), sensitive.matches)
@@ -30,13 +35,24 @@ class TTSOverridePreviewTest {
                 TTSWordOverride(find = "(", isRegex = true),
                 TTSWordOverride(find = "(Li)", replacement = "\$2", isRegex = true),
             )
-        assertEquals(TTSOverridePreview("Li", emptyList(), 0), TTSOverrideEngine(rules).preview("Li"))
+        assertEquals(
+            TTSOverridePreview("Li", emptyList(), 0),
+            TTSOverrideEngine(rules).preview("Li")
+        )
     }
 
     @Test
     fun captureExpansionHighlightsTheWholeSourceMatchAndMatchesActualSpeech() {
         val engine =
-            TTSOverrideEngine(listOf(TTSWordOverride(find = "(Li) (Wei)", replacement = "\$2, \$1", isRegex = true)))
+            TTSOverrideEngine(
+                listOf(
+                    TTSWordOverride(
+                        find = "(Li) (Wei)",
+                        replacement = "\$2, \$1",
+                        isRegex = true
+                    )
+                )
+            )
         val input = "Li Wei spoke."
         val preview = engine.preview(input)
         assertEquals("Wei, Li spoke.", preview.text)
@@ -107,6 +123,9 @@ class TTSOverridePreviewTest {
         assertEquals(engine.replace("Hi"), preview.text)
         assertEquals(2, preview.matchCount)
         assertTrue(preview.matches.isEmpty())
-        assertEquals(TTSOverridePreview("", emptyList(), 0), TTSOverrideEngine(emptyList()).preview(""))
+        assertEquals(
+            TTSOverridePreview("", emptyList(), 0),
+            TTSOverrideEngine(emptyList()).preview("")
+        )
     }
 }

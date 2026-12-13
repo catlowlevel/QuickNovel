@@ -34,18 +34,31 @@ internal fun decodeTTSRules(raw: String?, strict: Boolean = false): List<TTSWord
     require(root.isObject && root.path("rules").isArray) { "Unreadable override collection" }
     return root.path("rules").mapIndexed { index, node ->
         // Keep a damaged individual rule visible, but make it impossible to select/import.
-        val rule = runCatching { DataStore.mapper.treeToValue(node, TTSWordOverride::class.java) }.getOrNull()
+        val rule = runCatching {
+            DataStore.mapper.treeToValue(
+                node,
+                TTSWordOverride::class.java
+            )
+        }.getOrNull()
         if (strict) requireNotNull(rule) { "Unreadable rule" } else rule ?: TTSWordOverride(
-            id = ttsPlaybackBookKey("invalid-rule", index.toString(), node.toString()), find = "", enabled = false,
+            id = ttsPlaybackBookKey("invalid-rule", index.toString(), node.toString()),
+            find = "",
+            enabled = false,
         )
     }
 }
 
-internal fun ttsOverrideImportSources(values: Map<String, String>, currentBookId: String): List<TTSOverrideImportSource> {
-    val books = values.entries.filter { it.key.startsWith("$TTS_OVERRIDE_BOOKS/") }.mapNotNull { (key, raw) ->
-        runCatching { DataStore.mapper.readValue(raw, TTSOverrideBookInfo::class.java)
-            .takeIf { it.bookId == key.substringAfter('/') && it.title.isNotBlank() } }.getOrNull()
-    }
+internal fun ttsOverrideImportSources(
+    values: Map<String, String>,
+    currentBookId: String
+): List<TTSOverrideImportSource> {
+    val books = values.entries.filter { it.key.startsWith("$TTS_OVERRIDE_BOOKS/") }
+        .mapNotNull { (key, raw) ->
+            runCatching {
+                DataStore.mapper.readValue(raw, TTSOverrideBookInfo::class.java)
+                    .takeIf { it.bookId == key.substringAfter('/') && it.title.isNotBlank() }
+            }.getOrNull()
+        }
     val currentKey = ttsLocalOverrideKey(currentBookId)
     val current = runCatching { decodeTTSRules(values[currentKey]) }.getOrNull()
     return values.entries.filter { it.key.startsWith("$EPUB_TTS_LOCAL_WORD_OVERRIDES/") && it.key != currentKey }
@@ -57,11 +70,17 @@ internal fun ttsOverrideImportSources(values: Map<String, String>, currentBookId
                 ?: books.filter { id in it.aliases }.singleOrNull()
             val earlier = book != null && book.bookId != id
             if (earlier && rules != null) {
-                val canonical = runCatching { decodeTTSRules(values[ttsLocalOverrideKey(book.bookId)]) }.getOrNull()
-                if (canonical != null && equivalentTTSRules(canonical, rules)) return@mapNotNull null
+                val canonical =
+                    runCatching { decodeTTSRules(values[ttsLocalOverrideKey(book.bookId)]) }.getOrNull()
+                if (canonical != null && equivalentTTSRules(
+                        canonical,
+                        rules
+                    )
+                ) return@mapNotNull null
             }
             if (book?.bookId == currentBookId && current != null && rules != null &&
-                equivalentTTSRules(current, rules)) return@mapNotNull null
+                equivalentTTSRules(current, rules)
+            ) return@mapNotNull null
             TTSOverrideImportSource(key, book, rules, earlier)
         }
         .sortedWith(compareBy<TTSOverrideImportSource> { it.book == null }
@@ -107,8 +126,14 @@ internal class TTSOverrideImportDraft(
         choices -= group(index)
     }
 
-    fun selectAll() { valid.forEach { select(it, true) } }
-    fun clearAll() { selected.toList().forEach { select(it, false) } }
+    fun selectAll() {
+        valid.forEach { select(it, true) }
+    }
+
+    fun clearAll() {
+        selected.toList().forEach { select(it, false) }
+    }
+
     fun chooseImported(group: Int, useImported: Boolean) {
         if (useImported) choices += group else choices -= group
     }
@@ -117,13 +142,25 @@ internal class TTSOverrideImportDraft(
         val indices = source.indices.filter { it in selected }
         val groups = indices.groupBy(::group).mapValues { (_, members) ->
             members.fold(emptyList<Int>()) { distinct, i ->
-                if (distinct.any { equivalentTTSRule(source[it], source[i]) }) distinct else distinct + i
+                if (distinct.any {
+                        equivalentTTSRule(
+                            source[it],
+                            source[i]
+                        )
+                    }) distinct else distinct + i
             }
         }
         val conflicts = groups.mapNotNull { (id, members) ->
             val existing = current.filter { it.hasSameMatch(source[id]) }
             val incoming = members.map(source::get)
-            if (existing.isEmpty() || incoming.all { rule -> existing.any { equivalentTTSRule(it, rule) } }) null
+            if (existing.isEmpty() || incoming.all { rule ->
+                    existing.any {
+                        equivalentTTSRule(
+                            it,
+                            rule
+                        )
+                    }
+                }) null
             else TTSOverrideImportConflict(id, existing, incoming, id in choices)
         }
         val replacing = conflicts.filter { it.useImported }.associateBy { it.group }
@@ -134,7 +171,8 @@ internal class TTSOverrideImportDraft(
             val conflict = replacing.values.firstOrNull { it.current.first().hasSameMatch(rule) }
             if (conflict == null) result += rule else {
                 replaced++
-                if (inserted.add(conflict.group)) result += groups.getValue(conflict.group).map(copies::get)
+                if (inserted.add(conflict.group)) result += groups.getValue(conflict.group)
+                    .map(copies::get)
             }
         }
         val newIndices = indices.filter { i ->
@@ -142,7 +180,9 @@ internal class TTSOverrideImportDraft(
         }
         result += newIndices.map(copies::get)
         val replacingCount = replacing.keys.sumOf { groups.getValue(it).size }
-        return TTSOverrideImportReview(result, conflicts, newIndices.size, replaced,
-            indices.size - newIndices.size - replacingCount, result != current)
+        return TTSOverrideImportReview(
+            result, conflicts, newIndices.size, replaced,
+            indices.size - newIndices.size - replacingCount, result != current
+        )
     }
 }

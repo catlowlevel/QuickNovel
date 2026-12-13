@@ -8,7 +8,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 internal object WebViewBrowserCookies : BrowserCookieStore {
     private const val USER_AGENTS = "browser_session_user_agent"
 
-    override fun cookies(url: String): String? = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+    override fun cookies(url: String): String? =
+        runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
 
     override fun saveCookie(url: String, cookie: String) {
         runCatching { CookieManager.getInstance().setCookie(url, cookie) }

@@ -28,7 +28,15 @@ class ReaderChapterSelectionTest {
         val below = listOf(line(3, 490, 510), line(4, 510, 530))
         assertEquals(4, readerLineAtScreenCenter(above, 500, 80, 900)?.index)
         assertEquals(3, readerLineAtScreenCenter(below, 500, 80, 900)?.index)
-        assertEquals(4, readerLineAtScreenCenter(listOf(line(3, 480, 500), line(4, 500, 520)), 500, 80, 900)?.index)
+        assertEquals(
+            4,
+            readerLineAtScreenCenter(
+                listOf(line(3, 480, 500), line(4, 500, 520)),
+                500,
+                80,
+                900
+            )?.index
+        )
     }
 
     @Test
@@ -68,7 +76,14 @@ class ReaderChapterSelectionTest {
     @Test
     fun noVisibleGeometryOrCollapsedViewportHasNoSelection() {
         assertNull(readerLineAtScreenCenter(emptyList(), 500, 80, 900))
-        assertNull(readerLineAtScreenCenter(listOf(line(3, 900, 930), line(4, 80, 80)), 500, 80, 900))
+        assertNull(
+            readerLineAtScreenCenter(
+                listOf(line(3, 900, 930), line(4, 80, 80)),
+                500,
+                80,
+                900
+            )
+        )
         assertNull(readerLineAtScreenCenter(listOf(line(3, 400, 600)), 500, 600, 600))
     }
 }

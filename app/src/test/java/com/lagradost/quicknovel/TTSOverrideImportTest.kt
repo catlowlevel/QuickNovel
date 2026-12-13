@@ -10,10 +10,14 @@ import java.util.concurrent.TimeUnit
 class TTSOverrideImportTest {
     private fun rule(find: String = "cat", replacement: String = "dog") =
         TTSWordOverride(find = find, replacement = replacement)
-    private fun json(rules: List<TTSWordOverride>) = DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
+
+    private fun json(rules: List<TTSWordOverride>) =
+        DataStore.mapper.writeValueAsString(TTSWordOverrides(rules))
+
     private fun bookJson(info: TTSOverrideBookInfo) = DataStore.mapper.writeValueAsString(info)
 
-    @Test fun catalogListsNamedUnknownAndUnreadableSetsButNotCurrentOrEmpty() {
+    @Test
+    fun catalogListsNamedUnknownAndUnreadableSetsButNotCurrentOrEmpty() {
         val info = TTSOverrideBookInfo("known", "Book title", "Author", "EPUB")
         val values = mapOf(
             "$TTS_OVERRIDE_BOOKS/known" to bookJson(info),
@@ -31,7 +35,8 @@ class TTSOverrideImportTest {
         assertNull(sources.first { it.key == ttsLocalOverrideKey("bad") }.rules)
     }
 
-    @Test fun knownAliasesAreHiddenOnlyWhenTheyDuplicateTheCanonicalCollection() {
+    @Test
+    fun knownAliasesAreHiddenOnlyWhenTheyDuplicateTheCanonicalCollection() {
         val saved = rule()
         val info = TTSOverrideBookInfo("current", "Title", aliases = listOf("same", "earlier"))
         val values = mapOf(
@@ -46,17 +51,31 @@ class TTSOverrideImportTest {
         assertEquals(ttsLocalOverrideKey("earlier"), source.key)
     }
 
-    @Test fun ambiguousAliasLabelsAreNotGuessedAndBrokenMetadataIsIgnored() {
+    @Test
+    fun ambiguousAliasLabelsAreNotGuessedAndBrokenMetadataIsIgnored() {
         val values = mapOf(
-            "$TTS_OVERRIDE_BOOKS/a" to bookJson(TTSOverrideBookInfo("a", "A", aliases = listOf("legacy"))),
-            "$TTS_OVERRIDE_BOOKS/b" to bookJson(TTSOverrideBookInfo("b", "B", aliases = listOf("legacy"))),
+            "$TTS_OVERRIDE_BOOKS/a" to bookJson(
+                TTSOverrideBookInfo(
+                    "a",
+                    "A",
+                    aliases = listOf("legacy")
+                )
+            ),
+            "$TTS_OVERRIDE_BOOKS/b" to bookJson(
+                TTSOverrideBookInfo(
+                    "b",
+                    "B",
+                    aliases = listOf("legacy")
+                )
+            ),
             "$TTS_OVERRIDE_BOOKS/broken" to """{"bookId":"broken","title":null}""",
             ttsLocalOverrideKey("legacy") to json(listOf(rule())),
         )
         assertNull(ttsOverrideImportSources(values, "current").single().book)
     }
 
-    @Test fun unreadableIndividualRulesStayVisibleAndCannotBeSelected() {
+    @Test
+    fun unreadableIndividualRulesStayVisibleAndCannotBeSelected() {
         val rules = decodeTTSRules("""{"rules":[null,{"find":"cat","replacement":"dog"}]}""")
         assertEquals(2, rules.size)
         val draft = TTSOverrideImportDraft(emptyList(), rules)
@@ -66,12 +85,14 @@ class TTSOverrideImportTest {
         assertEquals("cat", draft.review().local.single().find)
     }
 
-    @Test fun legacySourceRulesDefaultToSentence() {
+    @Test
+    fun legacySourceRulesDefaultToSentence() {
         val rules = decodeTTSRules("""{"rules":[{"find":"cat","replacement":"dog"}]}""")
         assertEquals(TTSMatchUnit.Sentence, rules.single().matchUnit)
     }
 
-    @Test fun selectionStartsEmptyAndSelectAllExcludesInvalidRules() {
+    @Test
+    fun selectionStartsEmptyAndSelectAllExcludesInvalidRules() {
         val draft = TTSOverrideImportDraft(emptyList(), listOf(rule(), rule(""), rule("fox")))
         assertEquals(0, draft.selectedCount)
         assertFalse(draft.review().hasChanges)
@@ -81,9 +102,12 @@ class TTSOverrideImportTest {
         assertEquals(0, draft.selectedCount)
     }
 
-    @Test fun copiesHaveFreshStableIdsAndPreserveEveryOption() {
-        val source = rule("(cat)", "\$1").copy(isRegex = true, caseSensitive = true,
-            enabled = false, matchUnit = TTSMatchUnit.Paragraph)
+    @Test
+    fun copiesHaveFreshStableIdsAndPreserveEveryOption() {
+        val source = rule("(cat)", "\$1").copy(
+            isRegex = true, caseSensitive = true,
+            enabled = false, matchUnit = TTSMatchUnit.Paragraph
+        )
         val draft = TTSOverrideImportDraft(emptyList(), listOf(source))
         draft.selectAll()
         val copied = draft.review().local.single()
@@ -93,9 +117,13 @@ class TTSOverrideImportTest {
         assertFalse(source.enabled)
     }
 
-    @Test fun exactCopiesAreSkippedEvenWithDifferentIdsOrIgnoredLiteralCase() {
+    @Test
+    fun exactCopiesAreSkippedEvenWithDifferentIdsOrIgnoredLiteralCase() {
         val existing = rule()
-        val draft = TTSOverrideImportDraft(listOf(existing), listOf(existing.copy(id = "other", find = "CAT")))
+        val draft = TTSOverrideImportDraft(
+            listOf(existing),
+            listOf(existing.copy(id = "other", find = "CAT"))
+        )
         draft.selectAll()
         val review = draft.review()
         assertEquals(listOf(existing), review.local)
@@ -104,7 +132,8 @@ class TTSOverrideImportTest {
         assertTrue(review.conflicts.isEmpty())
     }
 
-    @Test fun repeatedImportDoesNotAddAnotherCopy() {
+    @Test
+    fun repeatedImportDoesNotAddAnotherCopy() {
         val source = listOf(rule(), rule("fox"))
         val first = TTSOverrideImportDraft(emptyList(), source).apply { selectAll() }.review().local
         val second = TTSOverrideImportDraft(first, source).apply { selectAll() }.review()
@@ -112,7 +141,8 @@ class TTSOverrideImportTest {
         assertFalse(second.hasChanges)
     }
 
-    @Test fun differencesDefaultToKeepingCurrentAndCanUseImportedInstead() {
+    @Test
+    fun differencesDefaultToKeepingCurrentAndCanUseImportedInstead() {
         val current = rule()
         val incoming = current.copy(id = "source", replacement = "bird", enabled = false)
         val draft = TTSOverrideImportDraft(listOf(current), listOf(incoming)).apply { selectAll() }
@@ -128,14 +158,18 @@ class TTSOverrideImportTest {
         assertTrue(review.hasChanges)
     }
 
-    @Test fun aMatchingGroupIsReplacedTogetherAtItsFirstExistingPosition() {
+    @Test
+    fun aMatchingGroupIsReplacedTogetherAtItsFirstExistingPosition() {
         val before = rule("before")
         val first = rule()
         val middle = rule("middle")
         val second = rule(replacement = "bird")
         val after = rule("after")
         val incoming = listOf(rule(replacement = "fox"), rule(replacement = "owl"))
-        val draft = TTSOverrideImportDraft(listOf(before, first, middle, second, after), incoming).apply { selectAll() }
+        val draft = TTSOverrideImportDraft(
+            listOf(before, first, middle, second, after),
+            incoming
+        ).apply { selectAll() }
         draft.chooseImported(draft.review().conflicts.single().group, true)
         val review = draft.review()
         assertEquals(listOf(before, middle, after), review.local.filter { !it.hasSameMatch(first) })
@@ -144,27 +178,38 @@ class TTSOverrideImportTest {
         assertEquals(incoming, draft.source)
     }
 
-    @Test fun matchingUnitAndOptionsDistinguishPatternsThatCanCoexist() {
+    @Test
+    fun matchingUnitAndOptionsDistinguishPatternsThatCanCoexist() {
         val current = rule()
-        val imports = listOf(current.copy(matchUnit = TTSMatchUnit.Paragraph), current.copy(isRegex = true),
-            current.copy(caseSensitive = true))
+        val imports = listOf(
+            current.copy(matchUnit = TTSMatchUnit.Paragraph), current.copy(isRegex = true),
+            current.copy(caseSensitive = true)
+        )
         val review = TTSOverrideImportDraft(listOf(current), imports).apply { selectAll() }.review()
         assertTrue(review.conflicts.isEmpty())
         assertEquals(4, review.local.size)
         assertEquals(3, review.added)
     }
 
-    @Test fun newRulesKeepSourceOrderWithinMatchingUnitsAndFollowExistingRules() {
+    @Test
+    fun newRulesKeepSourceOrderWithinMatchingUnitsAndFollowExistingRules() {
         val existing = rule("existing")
-        val source = listOf(rule("s1"), rule("p1").copy(matchUnit = TTSMatchUnit.Paragraph), rule("s2"))
+        val source =
+            listOf(rule("s1"), rule("p1").copy(matchUnit = TTSMatchUnit.Paragraph), rule("s2"))
         val review = TTSOverrideImportDraft(listOf(existing), source).apply { selectAll() }.review()
         assertEquals(listOf("existing", "s1", "p1", "s2"), review.local.map { it.find })
-        assertEquals(listOf("p1", "existing", "s1", "s2"),
-            TTSOverrideCollections(local = review.local).orderedRules(TTSOverrideScope.Local).map { it.find })
+        assertEquals(
+            listOf("p1", "existing", "s1", "s2"),
+            TTSOverrideCollections(local = review.local).orderedRules(TTSOverrideScope.Local)
+                .map { it.find })
     }
 
-    @Test fun changingASelectedConflictResetsThatGroupsDecision() {
-        val draft = TTSOverrideImportDraft(listOf(rule()), listOf(rule(replacement = "fox"), rule(replacement = "bird")))
+    @Test
+    fun changingASelectedConflictResetsThatGroupsDecision() {
+        val draft = TTSOverrideImportDraft(
+            listOf(rule()),
+            listOf(rule(replacement = "fox"), rule(replacement = "bird"))
+        )
         draft.selectAll()
         val id = draft.review().conflicts.single().group
         draft.chooseImported(id, true)
@@ -172,31 +217,58 @@ class TTSOverrideImportTest {
         assertFalse(draft.review().conflicts.single().useImported)
     }
 
-    @Test fun stagedPreviewIsTheResultThatWillBeSaved() {
+    @Test
+    fun stagedPreviewIsTheResultThatWillBeSaved() {
         val old = rule("bird", "owl")
         val imported = rule("cat", "bird").copy(matchUnit = TTSMatchUnit.Paragraph)
-        val review = TTSOverrideImportDraft(listOf(old), listOf(imported)).apply { selectAll() }.review()
-        assertEquals("owl.", TTSSpeechPlanner(TTSOverrideCollections(local = review.local).effectiveRules()).preview("cat.").text)
+        val review =
+            TTSOverrideImportDraft(listOf(old), listOf(imported)).apply { selectAll() }.review()
+        assertEquals(
+            "owl.",
+            TTSSpeechPlanner(TTSOverrideCollections(local = review.local).effectiveRules()).preview(
+                "cat."
+            ).text
+        )
     }
 
-    @Test fun registeringBookNamesPreservesPreviouslyObservedAliases() {
+    @Test
+    fun registeringBookNamesPreservesPreviouslyObservedAliases() {
         val values = mutableMapOf<String, String>()
-        val store = TTSOverrideImportStore("book", { values.toMap() }, { key, value -> values[key] = value })
+        val store = TTSOverrideImportStore(
+            "book",
+            { values.toMap() },
+            { key, value -> values[key] = value })
         store.register(TTSOverrideBookInfo("book", "Old title", aliases = listOf("old")))
-        store.register(TTSOverrideBookInfo("book", "New title", aliases = listOf("new", "old", "book")))
-        val info = DataStore.mapper.readValue(values.getValue("$TTS_OVERRIDE_BOOKS/book"), TTSOverrideBookInfo::class.java)
+        store.register(
+            TTSOverrideBookInfo(
+                "book",
+                "New title",
+                aliases = listOf("new", "old", "book")
+            )
+        )
+        val info = DataStore.mapper.readValue(
+            values.getValue("$TTS_OVERRIDE_BOOKS/book"),
+            TTSOverrideBookInfo::class.java
+        )
         assertEquals("New title", info.title)
         assertEquals(listOf("old", "new"), info.aliases)
     }
 
-    @Test fun commitChangesOnlyDestinationLocalAndRefreshesAfterSuccess() {
+    @Test
+    fun commitChangesOnlyDestinationLocalAndRefreshesAfterSuccess() {
         val source = rule()
         val global = rule("global")
-        val values = mutableMapOf(ttsLocalOverrideKey("source") to json(listOf(source)),
-            EPUB_TTS_WORD_OVERRIDES to json(listOf(global)), "reader_bookmark/current" to "bookmark")
+        val values = mutableMapOf(
+            ttsLocalOverrideKey("source") to json(listOf(source)),
+            EPUB_TTS_WORD_OVERRIDES to json(listOf(global)), "reader_bookmark/current" to "bookmark"
+        )
         val before = values.toMap()
         var refreshes = 0
-        val store = TTSOverrideImportStore("current", { values.toMap() }, { key, value -> values[key] = value }, { refreshes++ })
+        val store = TTSOverrideImportStore(
+            "current",
+            { values.toMap() },
+            { key, value -> values[key] = value },
+            { refreshes++ })
         val expected = store.current()
         val draft = TTSOverrideImportDraft(expected.local, listOf(source)).apply { selectAll() }
         assertEquals(before, values) // Reviewing and previewing never write.
@@ -206,9 +278,13 @@ class TTSOverrideImportTest {
         assertEquals(1, refreshes)
     }
 
-    @Test fun changedDestinationOrGlobalsRequireAReviewWithoutWriting() {
+    @Test
+    fun changedDestinationOrGlobalsRequireAReviewWithoutWriting() {
         val values = mutableMapOf<String, String>()
-        val store = TTSOverrideImportStore("current", { values.toMap() }, { _, _ -> fail("Must not overwrite newer data") })
+        val store = TTSOverrideImportStore(
+            "current",
+            { values.toMap() },
+            { _, _ -> fail("Must not overwrite newer data") })
         val expected = store.current()
         values[ttsLocalOverrideKey("current")] = json(listOf(rule("new")))
         assertTrue(store.commit(expected, listOf(rule())) is TTSOverrideImportCommit.Changed)
@@ -217,40 +293,64 @@ class TTSOverrideImportTest {
         assertTrue(store.commit(next, listOf(rule())) is TTSOverrideImportCommit.Changed)
     }
 
-    @Test fun unreadableDestinationIsNeverOverwritten() {
-        val store = TTSOverrideImportStore("current", { mapOf(ttsLocalOverrideKey("current") to "broken") },
+    @Test
+    fun unreadableDestinationIsNeverOverwritten() {
+        val store = TTSOverrideImportStore(
+            "current", { mapOf(ttsLocalOverrideKey("current") to "broken") },
             { _, _ -> fail("Must preserve unreadable data") })
-        assertEquals(TTSOverrideImportCommit.Failed, store.commit(TTSOverrideCollections(), listOf(rule())))
+        assertEquals(
+            TTSOverrideImportCommit.Failed,
+            store.commit(TTSOverrideCollections(), listOf(rule()))
+        )
     }
 
-    @Test fun damagedIndividualDestinationRulesAreNeverSilentlyReplaced() {
-        val store = TTSOverrideImportStore("current", { mapOf(ttsLocalOverrideKey("current") to """{"rules":[null]}""") },
+    @Test
+    fun damagedIndividualDestinationRulesAreNeverSilentlyReplaced() {
+        val store = TTSOverrideImportStore(
+            "current", { mapOf(ttsLocalOverrideKey("current") to """{"rules":[null]}""") },
             { _, _ -> fail("Must preserve unreadable data") })
-        assertEquals(TTSOverrideImportCommit.Failed, store.commit(TTSOverrideCollections(), listOf(rule())))
+        assertEquals(
+            TTSOverrideImportCommit.Failed,
+            store.commit(TTSOverrideCollections(), listOf(rule()))
+        )
     }
 
-    @Test fun aWriteFailureDoesNotReportSuccessOrRefreshPlayback() {
+    @Test
+    fun aWriteFailureDoesNotReportSuccessOrRefreshPlayback() {
         var refreshed = false
         var reported = false
-        val store = TTSOverrideImportStore("current", { emptyMap() },
-            { _, _ -> throw IllegalStateException("storage failure") }, { refreshed = true }, { reported = true })
-        assertEquals(TTSOverrideImportCommit.Failed, store.commit(TTSOverrideCollections(), listOf(rule())))
+        val store = TTSOverrideImportStore(
+            "current",
+            { emptyMap() },
+            { _, _ -> throw IllegalStateException("storage failure") },
+            { refreshed = true },
+            { reported = true })
+        assertEquals(
+            TTSOverrideImportCommit.Failed,
+            store.commit(TTSOverrideCollections(), listOf(rule()))
+        )
         assertFalse(refreshed)
         assertTrue(reported)
     }
 
-    @Test fun existingInvalidRulesCanBePreservedWhileValidRulesAreImported() {
+    @Test
+    fun existingInvalidRulesCanBePreservedWhileValidRulesAreImported() {
         val invalid = rule("[").copy(isRegex = true)
         val values = mutableMapOf(ttsLocalOverrideKey("current") to json(listOf(invalid)))
-        val store = TTSOverrideImportStore("current", { values.toMap() }, { key, value -> values[key] = value })
+        val store = TTSOverrideImportStore(
+            "current",
+            { values.toMap() },
+            { key, value -> values[key] = value })
         val current = store.current()
-        val review = TTSOverrideImportDraft(current.local, listOf(rule())).apply { selectAll() }.review()
+        val review =
+            TTSOverrideImportDraft(current.local, listOf(rule())).apply { selectAll() }.review()
         val result = store.commit(current, review.local) as TTSOverrideImportCommit.Saved
         assertEquals(invalid, result.collections.local.first())
         assertEquals(2, result.collections.local.size)
     }
 
-    @Test fun clearingSelectionsAndReturningToTheSameReviewNeverMutatesInputs() {
+    @Test
+    fun clearingSelectionsAndReturningToTheSameReviewNeverMutatesInputs() {
         val local = mutableListOf(rule("local"))
         val source = mutableListOf(rule("source"))
         val original = local.toList()
@@ -265,7 +365,8 @@ class TTSOverrideImportTest {
         assertEquals(1, draft.source.size)
     }
 
-    @Test fun overlappingImportsCannotBothOverwriteTheSameDestinationSnapshot() {
+    @Test
+    fun overlappingImportsCannotBothOverwriteTheSameDestinationSnapshot() {
         val values = ConcurrentHashMap<String, String>()
         val ready = CountDownLatch(1)
         val release = CountDownLatch(1)
@@ -277,12 +378,25 @@ class TTSOverrideImportTest {
                 check(release.await(5, TimeUnit.SECONDS))
                 snapshot
             }, { key, value -> values[key] = value })
-            val second = TTSOverrideImportStore("current", { values.toMap() }, { key, value -> values[key] = value })
+            val second = TTSOverrideImportStore(
+                "current",
+                { values.toMap() },
+                { key, value -> values[key] = value })
             val one = listOf(rule("one"))
             val two = listOf(rule("two"))
-            val writeOne = executor.submit<TTSOverrideImportCommit> { first.commit(TTSOverrideCollections(), one) }
+            val writeOne = executor.submit<TTSOverrideImportCommit> {
+                first.commit(
+                    TTSOverrideCollections(),
+                    one
+                )
+            }
             assertTrue(ready.await(5, TimeUnit.SECONDS))
-            val writeTwo = executor.submit<TTSOverrideImportCommit> { second.commit(TTSOverrideCollections(), two) }
+            val writeTwo = executor.submit<TTSOverrideImportCommit> {
+                second.commit(
+                    TTSOverrideCollections(),
+                    two
+                )
+            }
             release.countDown()
             assertTrue(writeOne.get(5, TimeUnit.SECONDS) is TTSOverrideImportCommit.Saved)
             assertTrue(writeTwo.get(5, TimeUnit.SECONDS) is TTSOverrideImportCommit.Changed)

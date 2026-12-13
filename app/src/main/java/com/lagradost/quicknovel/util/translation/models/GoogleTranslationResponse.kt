@@ -1,4 +1,5 @@
 package com.lagradost.quicknovel.util.translation.models
+
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 
@@ -9,6 +10,7 @@ data class GoogleTranslationResponse(
     val extra: Any? = null,
     val language: String? = null
 )
+
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonFormat(shape = JsonFormat.Shape.ARRAY)
 data class GoogleSentence(

@@ -106,7 +106,7 @@ class Apis {
             //LightNovelPubProvider(), // Got cloudflare, but probably bypassable
             LightNovelToProvider,
             LightNovelTranslationsProvider,
-           // LightNovelWorldProvider(), // Replaced with chikari.moe
+            // LightNovelWorldProvider(), // Replaced with chikari.moe
             LnoriProvider,
             LnMTLProvider,
             LuxonScansProvider,

@@ -13,7 +13,7 @@
         android:paddingEnd="?android:attr/listPreferredItemPaddingEnd" /> android:background="?attr/bitDarkerGrayBackground"-->
 
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        android:id="@android:id/text1"
-        style="@style/CheckLabel"
-        tools:text="hello" />
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/text1"
+    style="@style/CheckLabel"
+    tools:text="hello" />

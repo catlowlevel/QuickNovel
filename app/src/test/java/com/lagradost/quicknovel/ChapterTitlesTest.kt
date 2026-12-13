@@ -36,7 +36,10 @@ class ChapterTitlesTest {
     fun preservesAngleBracketsAndSpacingRatherThanParsingMarkup() {
         val title = "  <Gate> A < B > C <b>Storm</b>  "
         assertEquals(title, chapterTitleText(title))
-        assertEquals("<Gate> & <b>Storm</b>", chapterTitleText("&lt;Gate&gt; &amp; &lt;b&gt;Storm&lt;/b&gt;"))
+        assertEquals(
+            "<Gate> & <b>Storm</b>",
+            chapterTitleText("&lt;Gate&gt; &amp; &lt;b&gt;Storm&lt;/b&gt;")
+        )
     }
 
     @Test
@@ -71,6 +74,9 @@ class ChapterTitlesTest {
         assertEquals(chapter.dateOfRelease, displayed.dateOfRelease)
         assertEquals(chapter.views, displayed.views)
         assertEquals(16, displayed.index)
-        assertSame(chapter, filterChapterTitles(listOf(chapter), "Captain's") { it.displayName }.single())
+        assertSame(
+            chapter,
+            filterChapterTitles(listOf(chapter), "Captain's") { it.displayName }.single()
+        )
     }
 }

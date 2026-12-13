@@ -71,13 +71,14 @@ const val EPUB_CURRENT_POSITION_CHAPTER: String = "reader_epub_position_chapter"
 const val RESULT_BOOKMARK: String = "result_bookmarked"
 const val RESULT_BOOKMARK_STATE: String = "result_bookmarked_state"
 const val HISTORY_FOLDER: String = "result_history"
-const val CURRENT_TAB : String = "current_tab"
+const val CURRENT_TAB: String = "current_tab"
+
 /** When inserting many keys use this function, this is because apply for every key is very expensive on memory */
 data class Editor(
-    val editor : SharedPreferences.Editor
+    val editor: SharedPreferences.Editor
 ) {
     /** Always remember to call apply after */
-    fun<T> setKeyRaw(path: String, value: T) {
+    fun <T> setKeyRaw(path: String, value: T) {
         @Suppress("UNCHECKED_CAST")
         if (isStringSet(value)) {
             editor.putStringSet(path, value as Set<String>)
@@ -92,7 +93,7 @@ data class Editor(
         }
     }
 
-    private fun isStringSet(value: Any?) : Boolean {
+    private fun isStringSet(value: Any?): Boolean {
         if (value is Set<*>) {
             return value.filterIsInstance<String>().size == value.size
         }
@@ -117,9 +118,10 @@ data class Editor(
 
 object DataStore {
 
-    fun editor(context : Context, isEditingAppSettings: Boolean = false) : Editor {
+    fun editor(context: Context, isEditingAppSettings: Boolean = false): Editor {
         val editor: SharedPreferences.Editor =
-            if (isEditingAppSettings) context.getDefaultSharedPrefs().edit() else context.getSharedPrefs().edit()
+            if (isEditingAppSettings) context.getDefaultSharedPrefs()
+                .edit() else context.getSharedPrefs().edit()
         return Editor(editor)
     }
 

@@ -77,11 +77,13 @@ class WebViewResolver(
 
         // Shared WebView Singleton State
         private val mutex = Mutex()
+
         //This is only created when needed and is automatically destroyed after 3 minutes
         @SuppressLint("StaticFieldLeak")
         private var sharedWebView: WebView? = null
         private var idleDestructionJob: Job? = null
         private val scope = CoroutineScope(Dispatchers.Main + Job())
+
         @SuppressLint("SetJavaScriptEnabled")
         private fun getOrCreateWebView(ctx: android.content.Context): WebView {
             idleDestructionJob?.cancel()
@@ -173,7 +175,11 @@ class WebViewResolver(
     ): Request {
         val url = request.url.toString()
         val result = resolveUsingWebView(request, requestCallBack)
-        val baseReq = (result.first as? Request) ?: requestCreator(request.method, url, request.headers.toMap())
+        val baseReq = (result.first as? Request) ?: requestCreator(
+            request.method,
+            url,
+            request.headers.toMap()
+        )
         return buildWellFormedRequest(baseReq, url)
     }
 
@@ -237,7 +243,10 @@ class WebViewResolver(
                     webView.addJavascriptInterface(MyJavaScriptInterface(), "NativeAndroid")
 
                     webView.webViewClient = object : WebViewClient() {
-                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        override fun onRenderProcessGone(
+                            view: WebView,
+                            detail: RenderProcessGoneDetail
+                        ): Boolean {
                             stabilityJob?.cancel()
                             sharedWebView = null
                             view.destroy()
@@ -265,10 +274,15 @@ class WebViewResolver(
                             println("Loading WebView URL: $webViewUrl")
                             val req = request.toRequest()
                             if (!webViewUrl.contains("/cdn-cgi/") && !webViewUrl.contains("cloudflare")) {
-                                capturedHeaders[runCatching { URI(webViewUrl).host }.getOrNull() ?: ""] = request.requestHeaders
+                                capturedHeaders[runCatching { URI(webViewUrl).host }.getOrNull()
+                                    ?: ""] = request.requestHeaders
                             }
 
-                            if (webViewUrl.equals(url, ignoreCase = true) || webViewUrl.trimEnd('/') == url.trimEnd('/')) {
+                            if (webViewUrl.equals(
+                                    url,
+                                    ignoreCase = true
+                                ) || webViewUrl.trimEnd('/') == url.trimEnd('/')
+                            ) {
                                 fixedRequest = req
                             }
 
@@ -299,11 +313,26 @@ class WebViewResolver(
                             // Optionally route WebView requests through OkHttp to sync cookies/state
                             return@runBlocking try {
                                 when {
-                                    blacklistedExtensions.contains(extension) || webViewUrl.endsWith("/favicon.ico") || webViewUrl.startsWith("wss://") ->
+                                    blacklistedExtensions.contains(extension) || webViewUrl.endsWith(
+                                        "/favicon.ico"
+                                    ) || webViewUrl.startsWith("wss://") ->
                                         WebResourceResponse("image/png", null, null)
-                                    webViewUrl.contains("recaptcha") || webViewUrl.contains("/cdn-cgi/") -> super.shouldInterceptRequest(view, request)
-                                    useOkhttp && request.method == "GET" -> app.get(webViewUrl, headers = request.requestHeaders).okhttpResponse.toWebResourceResponse()
-                                    useOkhttp && request.method == "POST" -> app.post(webViewUrl, headers = request.requestHeaders).okhttpResponse.toWebResourceResponse()
+
+                                    webViewUrl.contains("recaptcha") || webViewUrl.contains("/cdn-cgi/") -> super.shouldInterceptRequest(
+                                        view,
+                                        request
+                                    )
+
+                                    useOkhttp && request.method == "GET" -> app.get(
+                                        webViewUrl,
+                                        headers = request.requestHeaders
+                                    ).okhttpResponse.toWebResourceResponse()
+
+                                    useOkhttp && request.method == "POST" -> app.post(
+                                        webViewUrl,
+                                        headers = request.requestHeaders
+                                    ).okhttpResponse.toWebResourceResponse()
+
                                     else -> super.shouldInterceptRequest(view, request)
                                 }
                             } catch (e: Exception) {
@@ -317,7 +346,10 @@ class WebViewResolver(
                          */
                         override fun onPageFinished(view: WebView?, finishUrl: String?) {
                             super.onPageFinished(view, finishUrl)
-                            if (finishUrl.isNullOrBlank() || (!finishUrl.startsWith("http://") && !finishUrl.startsWith("https://"))) return
+                            if (finishUrl.isNullOrBlank() || (!finishUrl.startsWith("http://") && !finishUrl.startsWith(
+                                    "https://"
+                                ))
+                            ) return
                             if (requestCallBack(requestCreator("GET", finishUrl))) {
                                 if (scriptToFinish == null && selectorToFinish == null) {
                                     stabilityJob?.cancel()
@@ -331,7 +363,8 @@ class WebViewResolver(
                             }
                             selectorToFinish?.let { sel ->
                                 val escaped = sel.replace("\\", "\\\\").replace("'", "\\'")
-                                view?.evaluateJavascript("""
+                                view?.evaluateJavascript(
+                                    """
                                     (function() {
                                      clearInterval(window.checkClassInterval);
                                      window.checkClassInterval = setInterval(function() {
@@ -343,9 +376,11 @@ class WebViewResolver(
                                      }, 1000);
                                      setTimeout(function() { clearInterval(window.checkClassInterval); }, 30000);
                                  })();
-                            """.trimIndent(), null)
+                            """.trimIndent(), null
+                                )
                             }
-                            view?.evaluateJavascript(scriptToFinish ?: """
+                            view?.evaluateJavascript(
+                                scriptToFinish ?: """
                                     (function() {
                                         if (window.wasClicked) return;
                                         function tryClick() {
@@ -370,7 +405,8 @@ class WebViewResolver(
                                         }
                                         tryClick();
                                     })();
-                                """.trimIndent(), null)
+                                """.trimIndent(), null
+                            )
                         }
                     }
                     webView.loadUrl(url, headers.toMap())

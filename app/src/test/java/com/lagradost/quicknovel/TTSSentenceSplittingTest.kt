@@ -61,15 +61,34 @@ class TTSSentenceSplittingTest(private val example: Example) {
             example("whitespace has no speech units", " \t\r\n\n ")
             example("punctuation alone has no speech units", "... … ?! —")
             example("one complete sentence", "He left.", "He left.")
-            example("unfinished final sentence", "He walked toward the gate", "He walked toward the gate")
+            example(
+                "unfinished final sentence",
+                "He walked toward the gate",
+                "He walked toward the gate"
+            )
             example("successive periods", "He left. She stayed.", "He left.", "She stayed.")
             example("exclamation ends a sentence", "Stop! Run.", "Stop!", "Run.")
             example("question ends a sentence", "Ready? Go.", "Ready?", "Go.")
-            example("mixed repeated terminal punctuation", "Really?! Yes!! Go.", "Really?!", "Yes!!", "Go.")
+            example(
+                "mixed repeated terminal punctuation",
+                "Really?! Yes!! Go.",
+                "Really?!",
+                "Yes!!",
+                "Go."
+            )
             example("terminal punctuation without spaces", "Stop!Run?Yes.", "Stop!", "Run?", "Yes.")
-            example("missing space after a full sentence", "He left.She stayed.", "He left.", "She stayed.")
+            example(
+                "missing space after a full sentence",
+                "He left.She stayed.",
+                "He left.",
+                "She stayed."
+            )
             example("lowercase next sentence", "He left. she stayed.", "He left.", "she stayed.")
-            example("commas do not split", "He turned, waved, and left.", "He turned, waved, and left.")
+            example(
+                "commas do not split",
+                "He turned, waved, and left.",
+                "He turned, waved, and left."
+            )
             example(
                 "semicolon stays inside a sentence",
                 "He stopped; she continued. Then it rained.",
@@ -83,7 +102,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "Then left.",
             )
             example("unjoined line break", "He looked at\nher.", "He looked at", "her.")
-            example("blank paragraphs do not produce empty units", "First.\n\n\nSecond.", "First.", "Second.")
+            example(
+                "blank paragraphs do not produce empty units",
+                "First.\n\n\nSecond.",
+                "First.",
+                "Second."
+            )
             example("Windows paragraph breaks", "First.\r\n\r\nSecond.", "First.", "Second.")
             example(
                 "leading and trailing whitespace is outside sentence offsets",
@@ -93,7 +117,19 @@ class TTSSentenceSplittingTest(private val example: Example) {
             )
 
             // Titles are distinct cases so one unsupported honorific cannot hide the others.
-            for (title in listOf("Mr.", "Mrs.", "Dr.", "Ms.", "Prof.", "Capt.", "Lt.", "Gen.", "Rev.", "Sgt.", "St.")) {
+            for (title in listOf(
+                "Mr.",
+                "Mrs.",
+                "Dr.",
+                "Ms.",
+                "Prof.",
+                "Capt.",
+                "Lt.",
+                "Gen.",
+                "Rev.",
+                "Sgt.",
+                "St."
+            )) {
                 example(
                     "$title before a name",
                     "$title Smith arrived. They waited.",
@@ -119,8 +155,18 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "He met Mr. de Vries.",
                 "They talked.",
             )
-            example("uppercase title", "DR. SMITH arrived. They waited.", "DR. SMITH arrived.", "They waited.")
-            example("lowercase title", "He met dr. Smith. They talked.", "He met dr. Smith.", "They talked.")
+            example(
+                "uppercase title",
+                "DR. SMITH arrived. They waited.",
+                "DR. SMITH arrived.",
+                "They waited."
+            )
+            example(
+                "lowercase title",
+                "He met dr. Smith. They talked.",
+                "He met dr. Smith.",
+                "They talked."
+            )
             example(
                 "tab between title and name",
                 "He met Mr.\tSmith. They talked.",
@@ -163,7 +209,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "John Smith Sr. arrived.",
                 "They talked.",
             )
-            example("Jr. also ends the sentence", "He met John Smith Jr. He left.", "He met John Smith Jr.", "He left.")
+            example(
+                "Jr. also ends the sentence",
+                "He met John Smith Jr. He left.",
+                "He met John Smith Jr.",
+                "He left."
+            )
             example(
                 "title does not swallow a paragraph break",
                 "He called for Dr.\nSmith arrived.",
@@ -326,7 +377,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "The A.I. System started.",
                 "He waited.",
             )
-            example("A.I. also ends the sentence", "He built an A.I. It worked.", "He built an A.I.", "It worked.")
+            example(
+                "A.I. also ends the sentence",
+                "He built an A.I. It worked.",
+                "He built an A.I.",
+                "It worked."
+            )
             example("A.I. at end of input", "He built an A.I.", "He built an A.I.")
             example(
                 "U.S.A. within a sentence",
@@ -358,7 +414,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "F.B.I. agents arrived.",
                 "We waited.",
             )
-            example("single personal initial", "A. Smith arrived. He waited.", "A. Smith arrived.", "He waited.")
+            example(
+                "single personal initial",
+                "A. Smith arrived. He waited.",
+                "A. Smith arrived.",
+                "He waited."
+            )
             example(
                 "several spaced personal initials",
                 "J. R. R. Tolkien wrote it. He published it.",
@@ -371,7 +432,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "J.R.R. Tolkien wrote it.",
                 "He published it.",
             )
-            example("initials inside a sentence", "I met A. B. Carter. We spoke.", "I met A. B. Carter.", "We spoke.")
+            example(
+                "initials inside a sentence",
+                "I met A. B. Carter. We spoke.",
+                "I met A. B. Carter.",
+                "We spoke."
+            )
             example(
                 "initials and acronyms together",
                 "I met J. Smith and A.I. researchers. We talked.",
@@ -409,8 +475,18 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "It was light vs. darkness.",
                 "Light won.",
             )
-            example("No. before a number", "Read No. 5 first. Then stop.", "Read No. 5 first.", "Then stop.")
-            example("Ch. before a chapter number", "Read Ch. 12 first. Then stop.", "Read Ch. 12 first.", "Then stop.")
+            example(
+                "No. before a number",
+                "Read No. 5 first. Then stop.",
+                "Read No. 5 first.",
+                "Then stop."
+            )
+            example(
+                "Ch. before a chapter number",
+                "Read Ch. 12 first. Then stop.",
+                "Read Ch. 12 first.",
+                "Then stop."
+            )
             example(
                 "abbreviated month in a date",
                 "It happened on Jan. 5, 2026. Snow fell.",
@@ -436,32 +512,72 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "We returned at 1:05 a.m.",
             )
 
-            example("decimal numbers", "It cost 3.14 coins. He paid 2.50.", "It cost 3.14 coins.", "He paid 2.50.")
+            example(
+                "decimal numbers",
+                "It cost 3.14 coins. He paid 2.50.",
+                "It cost 3.14 coins.",
+                "He paid 2.50."
+            )
             example(
                 "decimal before sentence-ending period",
                 "The value was 3.14. Next.",
                 "The value was 3.14.",
                 "Next.",
             )
-            example("negative decimal", "It was -3.5 degrees. We froze.", "It was -3.5 degrees.", "We froze.")
-            example("decimal without a leading zero", "Use .5 liters. Then stir.", "Use .5 liters.", "Then stir.")
+            example(
+                "negative decimal",
+                "It was -3.5 degrees. We froze.",
+                "It was -3.5 degrees.",
+                "We froze."
+            )
+            example(
+                "decimal without a leading zero",
+                "Use .5 liters. Then stir.",
+                "Use .5 liters.",
+                "Then stir."
+            )
             example(
                 "thousands separators",
                 "He paid 1,234.56 coins. Then left.",
                 "He paid 1,234.56 coins.",
                 "Then left.",
             )
-            example("clock time", "At 12:30, he left. She stayed.", "At 12:30, he left.", "She stayed.")
-            example("version number", "Version 1.2.3 works. Restart now.", "Version 1.2.3 works.", "Restart now.")
-            example("IP address", "Connect to 192.168.0.1. Then wait.", "Connect to 192.168.0.1.", "Then wait.")
-            example("email address", "Email hero@example.com. Then wait.", "Email hero@example.com.", "Then wait.")
+            example(
+                "clock time",
+                "At 12:30, he left. She stayed.",
+                "At 12:30, he left.",
+                "She stayed."
+            )
+            example(
+                "version number",
+                "Version 1.2.3 works. Restart now.",
+                "Version 1.2.3 works.",
+                "Restart now."
+            )
+            example(
+                "IP address",
+                "Connect to 192.168.0.1. Then wait.",
+                "Connect to 192.168.0.1.",
+                "Then wait."
+            )
+            example(
+                "email address",
+                "Email hero@example.com. Then wait.",
+                "Email hero@example.com.",
+                "Then wait."
+            )
             example(
                 "URL protocol and domain",
                 "Open https://example.com/path. Then wait.",
                 "Open https://example.com/path.",
                 "Then wait.",
             )
-            example("file extension", "Open chapter.txt. Then continue.", "Open chapter.txt.", "Then continue.")
+            example(
+                "file extension",
+                "Open chapter.txt. Then continue.",
+                "Open chapter.txt.",
+                "Then continue."
+            )
 
             example(
                 "ASCII ellipsis inside a sentence",
@@ -493,8 +609,18 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "He hesitated—then left.",
                 "She followed.",
             )
-            example("straight quotation marks stay with their sentence", "\"Stop!\" She ran.", "\"Stop!\"", "She ran.")
-            example("curly quotation marks stay with their sentence", "“Stop!” She ran.", "“Stop!”", "She ran.")
+            example(
+                "straight quotation marks stay with their sentence",
+                "\"Stop!\" She ran.",
+                "\"Stop!\"",
+                "She ran."
+            )
+            example(
+                "curly quotation marks stay with their sentence",
+                "“Stop!” She ran.",
+                "“Stop!”",
+                "She ran."
+            )
             example(
                 "exclamation with dialogue attribution",
                 "“Stop!” he shouted. She ran.",
@@ -507,14 +633,24 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "\"Are you sure?\" she asked.",
                 "He nodded.",
             )
-            example("nested closing quotation marks", "“She said ‘go!’” He nodded.", "“She said ‘go!’”", "He nodded.")
+            example(
+                "nested closing quotation marks",
+                "“She said ‘go!’” He nodded.",
+                "“She said ‘go!’”",
+                "He nodded."
+            )
             example(
                 "parenthetical punctuation inside a sentence",
                 "He shouted (quietly!). Then left.",
                 "He shouted (quietly!).",
                 "Then left.",
             )
-            example("parenthesized complete sentence", "(Are you sure?) He nodded.", "(Are you sure?)", "He nodded.")
+            example(
+                "parenthesized complete sentence",
+                "(Are you sure?) He nodded.",
+                "(Are you sure?)",
+                "He nodded."
+            )
             example(
                 "UTF-16 offsets after emoji",
                 "😀 Mr. Smith arrived. He waved 👋! Then left.",
@@ -522,10 +658,21 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "He waved 👋!",
                 "Then left.",
             )
-            example("Chinese punctuation and non-Latin speech", "你好。再见！真的吗？", "你好。", "再见！", "真的吗？")
+            example(
+                "Chinese punctuation and non-Latin speech",
+                "你好。再见！真的吗？",
+                "你好。",
+                "再见！",
+                "真的吗？"
+            )
             example("Arabic question mark and non-Latin speech", "مرحبا؟ نعم!", "مرحبا؟", "نعم!")
 
-            example("named dialogue attribution", "“Go!” Sunny shouted. He ran.", "“Go!” Sunny shouted.", "He ran.")
+            example(
+                "named dialogue attribution",
+                "“Go!” Sunny shouted. He ran.",
+                "“Go!” Sunny shouted.",
+                "He ran."
+            )
             example(
                 "named action after dialogue is a new sentence",
                 "“Go!” Sunny nodded. He ran.",
@@ -551,7 +698,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "He met Mr. Smith-Jones.",
                 "They talked.",
             )
-            example("missing space before a title", "Done.Dr. Smith arrived.", "Done.", "Dr. Smith arrived.")
+            example(
+                "missing space before a title",
+                "Done.Dr. Smith arrived.",
+                "Done.",
+                "Dr. Smith arrived."
+            )
             example(
                 "acronym followed by comma",
                 "A.I., robotics, and science interested him. He read on.",
@@ -576,7 +728,12 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "He needed a Dr.",
                 "He waited.",
             )
-            example("pronoun I is not always a personal initial", "He was I. He left.", "He was I.", "He left.")
+            example(
+                "pronoun I is not always a personal initial",
+                "He was I. He left.",
+                "He was I.",
+                "He left."
+            )
             example(
                 "I can also be a personal initial",
                 "A. I. Smith arrived. We waited.",
@@ -596,16 +753,31 @@ class TTSSentenceSplittingTest(private val example: Example) {
                 "Then wait.",
             )
             example("supplementary Unicode letters retain UTF-16 positions", "𠀀。𠀁！", "𠀀。", "𠀁！")
-            example("nonbreaking spaces around sentences", "\u00a0First.\u00a0Second.\u00a0", "First.", "Second.")
+            example(
+                "nonbreaking spaces around sentences",
+                "\u00a0First.\u00a0Second.\u00a0",
+                "First.",
+                "Second."
+            )
             example(
                 "ellipsis with quotation and following sentence",
                 "He waited… then whispered, “go.” She left.",
                 "He waited… then whispered, “go.”",
                 "She left.",
             )
-            example("quoted paragraphs stay separate", "“First.”\n“Second!”", "“First.”", "“Second!”")
+            example(
+                "quoted paragraphs stay separate",
+                "“First.”\n“Second!”",
+                "“First.”",
+                "“Second!”"
+            )
             example("emoji and punctuation alone have no speech units", "😀!!! …")
-            example("ellipsis and question punctuation cluster", "Wait…?! Really?!", "Wait…?!", "Really?!")
+            example(
+                "ellipsis and question punctuation cluster",
+                "Wait…?! Really?!",
+                "Wait…?!",
+                "Really?!"
+            )
             example(
                 "surname He after Mr. is not a new sentence",
                 "Mr. He arrived. They waited.",
@@ -623,14 +795,14 @@ class TTSSentenceSplittingTest(private val example: Example) {
             example(
                 "bracketed warning with extended attribution and several sentences in the reply",
                 "[I warned you that leaving the window open would soak the floor.] " +
-                    "Alice said, looking at the puddles spreading under the table, " +
-                    "her coat still wet, [This is worse than I expected, Bob. " +
-                    "The carpet’s backing has started to peel. " +
-                    "It now needs the same repair as the one in the hallway. " +
-                    "Do you know how much that costs?]",
+                        "Alice said, looking at the puddles spreading under the table, " +
+                        "her coat still wet, [This is worse than I expected, Bob. " +
+                        "The carpet’s backing has started to peel. " +
+                        "It now needs the same repair as the one in the hallway. " +
+                        "Do you know how much that costs?]",
                 "[I warned you that leaving the window open would soak the floor.] " +
-                    "Alice said, looking at the puddles spreading under the table, " +
-                    "her coat still wet, [This is worse than I expected, Bob.",
+                        "Alice said, looking at the puddles spreading under the table, " +
+                        "her coat still wet, [This is worse than I expected, Bob.",
                 "The carpet’s backing has started to peel.",
                 "It now needs the same repair as the one in the hallway.",
                 "Do you know how much that costs?]",

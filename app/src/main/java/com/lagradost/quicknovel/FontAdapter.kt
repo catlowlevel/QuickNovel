@@ -11,10 +11,14 @@ import com.lagradost.quicknovel.util.UIHelper.parseFontFileName
 import java.io.File
 
 data class FontFile(
-    val file : File?
+    val file: File?
 )
 
-class FontAdapter(val context: Context, private val checked: Int?, val clickCallback : (FontFile) -> Unit) : NoStateAdapter<FontFile>() {
+class FontAdapter(
+    val context: Context,
+    private val checked: Int?,
+    val clickCallback: (FontFile) -> Unit
+) : NoStateAdapter<FontFile>() {
     override fun onCreateContent(parent: ViewGroup): ViewHolderState<Any> {
         return ViewHolderState(
             SortBottomSingleChoiceBinding.inflate(

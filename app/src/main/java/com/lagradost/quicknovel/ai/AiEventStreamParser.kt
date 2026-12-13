@@ -28,6 +28,7 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
             data.setLength(0)
             event = ""
         }
+
         fun readLine() {
             val value = line.readUtf8().let { if (firstLine) it.removePrefix("\uFEFF") else it }
             firstLine = false
@@ -110,11 +111,12 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
         val delta = choice.path("delta")
         if (
             !delta.path("refusal").asText("").isNullOrBlank() ||
-                choice.path("finish_reason").asText() == "content_filter"
+            choice.path("finish_reason").asText() == "content_filter"
         ) {
             throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
         }
-        delta.get("reasoning_content")?.takeIf { it.isTextual }?.asText()?.let { append(it, visible = false) }
+        delta.get("reasoning_content")?.takeIf { it.isTextual }?.asText()
+            ?.let { append(it, visible = false) }
         delta.get("content")?.takeIf { it.isTextual }?.asText()?.let { append(it) }
         choice
             .get("finish_reason")
@@ -124,10 +126,13 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
     }
 
     private fun gemini(root: JsonNode) {
-        if (root.path("promptFeedback").hasNonNull("blockReason")) throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
+        if (root.path("promptFeedback").hasNonNull("blockReason")) throw AiProviderException(
+            AiFailure.RESPONSE_BLOCKED
+        )
         val usage = root.path("usageMetadata")
         tokens.report(usage.tokenCount("candidatesTokenCount") + usage.tokenCount("thoughtsTokenCount"))
-        val candidate = root.path("candidates").firstOrNull { it.path("index").asInt(0) == 0 } ?: return
+        val candidate =
+            root.path("candidates").firstOrNull { it.path("index").asInt(0) == 0 } ?: return
         candidate.path("content").path("parts").forEach { part ->
             part
                 .get("text")
@@ -140,7 +145,11 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
             ?.takeIf { it.isTextual }
             ?.asText()
             ?.let {
-                if (it !in setOf("STOP", "MAX_TOKENS")) throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
+                if (it !in setOf(
+                        "STOP",
+                        "MAX_TOKENS"
+                    )
+                ) throw AiProviderException(AiFailure.RESPONSE_BLOCKED)
                 finish(it, setOf("STOP", "MAX_TOKENS"), "MAX_TOKENS")
                 finished = true
             }
@@ -148,7 +157,10 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
 
     private fun claude(root: JsonNode, event: String) {
         when (root.path("type").asText(event)) {
-            "message_start" -> tokens.report(root.path("message").path("usage").tokenCount("output_tokens"))
+            "message_start" -> tokens.report(
+                root.path("message").path("usage").tokenCount("output_tokens")
+            )
+
             "content_block_start" -> {
                 val index = root.path("index").asInt(-1)
                 if (index < 0 || blocks.containsKey(index)) invalid()
@@ -158,8 +170,12 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
                 if (type == "text") {
                     if (output.isNotEmpty()) output.append('\n')
                     append(block.path("text").asText(""))
-                } else if (type == "thinking") append(block.path("thinking").asText(""), visible = false)
+                } else if (type == "thinking") append(
+                    block.path("thinking").asText(""),
+                    visible = false
+                )
             }
+
             "content_block_delta" -> {
                 val type = blocks[root.path("index").asInt(-1)] ?: invalid()
                 val delta = root.path("delta")
@@ -168,12 +184,14 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
                         if (type != "text") invalid()
                         append(delta.path("text").asText(""))
                     }
+
                     "thinking_delta" -> {
                         if (type != "thinking") invalid()
                         append(delta.path("thinking").asText(""), visible = false)
                     }
                 }
             }
+
             "content_block_stop" -> blocks.remove(root.path("index").asInt(-1))
             "message_delta" -> {
                 tokens.report(root.path("usage").tokenCount("output_tokens"))
@@ -187,8 +205,9 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
                         finish(it, setOf("end_turn", "stop_sequence", "max_tokens"), "max_tokens")
                     }
             }
+
             "message_stop" -> finished = true
-        // Ping and future event types carry no visible summary text.
+            // Ping and future event types carry no visible summary text.
         }
     }
 
@@ -199,14 +218,47 @@ internal class AiEventStreamParser(private val provider: AiProvider, onProgress:
             ?.takeIf { it in 0..Int.MAX_VALUE.toLong() } ?: 0L
 
     private fun streamFailure(error: JsonNode): AiFailure {
-        val codes = listOf(error.path("type").asText(), error.path("status").asText(), error.path("code").asText())
+        val codes = listOf(
+            error.path("type").asText(),
+            error.path("status").asText(),
+            error.path("code").asText()
+        )
         return when {
-            codes.any { it in setOf("401", "authentication_error", "UNAUTHENTICATED", "invalid_api_key") } ->
+            codes.any {
+                it in setOf(
+                    "401",
+                    "authentication_error",
+                    "UNAUTHENTICATED",
+                    "invalid_api_key"
+                )
+            } ->
                 AiFailure.AUTHENTICATION
-            codes.any { it in setOf("403", "permission_error", "PERMISSION_DENIED") } -> AiFailure.FORBIDDEN
-            codes.any { it in setOf("429", "rate_limit_error", "RESOURCE_EXHAUSTED") } -> AiFailure.RATE_LIMIT
+
+            codes.any {
+                it in setOf(
+                    "403",
+                    "permission_error",
+                    "PERMISSION_DENIED"
+                )
+            } -> AiFailure.FORBIDDEN
+
+            codes.any {
+                it in setOf(
+                    "429",
+                    "rate_limit_error",
+                    "RESOURCE_EXHAUSTED"
+                )
+            } -> AiFailure.RATE_LIMIT
+
             codes.any { it in setOf("408", "DEADLINE_EXCEEDED") } -> AiFailure.TIMEOUT
-            codes.any { it in setOf("400", "invalid_request_error", "INVALID_ARGUMENT") } -> AiFailure.REQUEST_REJECTED
+            codes.any {
+                it in setOf(
+                    "400",
+                    "invalid_request_error",
+                    "INVALID_ARGUMENT"
+                )
+            } -> AiFailure.REQUEST_REJECTED
+
             else -> AiFailure.SERVER
         }
     }
