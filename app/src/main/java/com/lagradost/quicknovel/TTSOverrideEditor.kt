@@ -35,10 +35,9 @@ internal class TTSOverrideEditor(
     private val context: Context,
     initialCollections: TTSOverrideCollections,
     private val save: (TTSOverrideCollections) -> Unit,
-    private val currentSentence: () -> TTSHelper.TTSLine?,
+    private val previewContext: TTSOverridePreviewContext,
     private val createPreviewOutput: () -> TTSPreviewOutput,
     private val pauseNarration: () -> Unit,
-    private val currentParagraph: () -> String? = { null },
     private val importStore: TTSOverrideImportStore? = null,
 ) {
     private class MatchHighlight(color: Int) : BackgroundColorSpan(color)
@@ -59,6 +58,8 @@ internal class TTSOverrideEditor(
     private var previewPlayback: TTSPreviewPlayback? = null
     private var regexHelpDialog: AlertDialog? = null
     private var importer: TTSOverrideImporter? = null
+    private data class PreviewInput(val text: String, val start: Int, val end: Int)
+    private val previewInputs = mutableMapOf<Boolean, PreviewInput>()
 
     private data class Action(val label: Int, val run: () -> Unit)
 
@@ -456,9 +457,11 @@ internal class TTSOverrideEditor(
                 },
                 failed = { Toast.makeText(context, R.string.tts_override_preview_failed, Toast.LENGTH_SHORT).show() },
             )
-        // Take the current sentence when opening; later narration cannot overwrite test input.
-        fields.input.setText(if (paragraphContext) currentParagraph() ?: currentSentence()?.speakOutMsg.orEmpty()
-            else currentSentence()?.speakOutMsg.orEmpty())
+        // Both defaults belong to the same captured passage; Back preserves each test input.
+        val input = previewInputs[paragraphContext]
+        fields.input.setText(input?.text ?: if (paragraphContext) previewContext.paragraph else previewContext.sentence)
+        if (input != null) fields.input.setSelection(input.start.coerceIn(0, input.text.length),
+            input.end.coerceIn(0, input.text.length))
         fun update() {
             playback.stop()
             val text = fields.input.text.toString()
@@ -497,6 +500,8 @@ internal class TTSOverrideEditor(
             negative = Action(R.string.tts_override_back, returnTo),
             back = returnTo,
             leave = {
+                previewInputs[paragraphContext] = PreviewInput(fields.input.text.toString(),
+                    fields.input.selectionStart, fields.input.selectionEnd)
                 playback.close()
                 previewPlayback = null
             },

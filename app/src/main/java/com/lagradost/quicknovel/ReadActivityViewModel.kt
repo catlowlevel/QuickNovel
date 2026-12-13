@@ -1807,13 +1807,15 @@ class ReadActivityViewModel : ViewModel() {
                 if (right > left) TTSOverrideMatch(left - start, right - start) else null
             }
 
-    internal fun pronunciationPreviewParagraph(): String? {
-        val position = desiredTTSIndex ?: desiredIndex ?: return null
-        val source = (chapterData[position.index] as? Resource.Success)?.value ?: return null
+    internal fun pronunciationPreviewContext(): TTSOverridePreviewContext {
+        val line = ttsLine.value.takeIf { currentTTSStatus != TTSHelper.TTSStatus.IsStopped }
+        val position = line?.let { ScrollIndex(it.index, 0, it.startChar) }
+            ?: desiredTTSIndex ?: desiredIndex ?: return TTSOverridePreviewContext()
+        val source = (chapterData[position.index] as? Resource.Success)?.value
+            ?: return TTSOverridePreviewContext(line?.speakOutMsg.orEmpty())
         val data = displayedChapter(source)
-        val range = data.speechParagraphs.firstOrNull { position.char < it.end }
-            ?: data.speechParagraphs.lastOrNull() ?: return null
-        return data.rendered.substring(range.start, range.end)
+        return ttsOverridePreviewContext(data.rendered.toString(), position.char,
+            line?.let { TTSOverrideMatch(it.startChar, it.endChar) })
     }
 
     private lateinit var ttsBookId: String

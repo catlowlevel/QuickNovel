@@ -48,8 +48,7 @@ class TTSOverrideImportEditorTest {
         val store = TTSOverrideImportStore("current", { values.toMap() }, { key, value -> values[key] = value })
         fun show(activity: AiSettingsActivity) {
             TTSOverrideEditor(activity, store.current(), { fail("Import must not use the whole-collection save") },
-                currentSentence = { TTSHelper.TTSLine("cat.", 0, 4, 0) },
-                currentParagraph = { "cat. fox." },
+                previewContext = TTSOverridePreviewContext("cat.", "cat. fox."),
                 createPreviewOutput = { throw AssertionError("Text preview must not initialize audio") },
                 pauseNarration = {}, importStore = store,
             ).show()

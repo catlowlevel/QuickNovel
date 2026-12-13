@@ -18,6 +18,48 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TTSParagraphOverrideEditorTest {
     @Test
+    fun previewInputsSurviveBackAndUnitChangesWhileNewDraftRulesAreApplied() {
+        ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                TTSOverrideEditor(activity, TTSOverrideCollections(), { fail("Preview must not save") },
+                    previewContext = TTSOverridePreviewContext("First.", "First. Second. Last."),
+                    createPreviewOutput = { throw AssertionError("Text preview must not initialize audio") },
+                    pauseNarration = { fail("Opening Preview must not pause narration") },
+                ).show()
+            }
+            onView(withId(android.R.id.button3)).perform(click()) // Add rule.
+            onView(withId(R.id.find)).perform(replaceText("First"), closeSoftKeyboard())
+            onView(withId(R.id.replacement)).perform(replaceText("Changed"), closeSoftKeyboard())
+            onView(withId(android.R.id.button3)).perform(click())
+            onView(withId(R.id.input)).check(matches(withText("First.")))
+            onView(withId(R.id.input)).perform(replaceText("First. Custom sentence."), closeSoftKeyboard())
+            onView(withId(R.id.output)).check(matches(withText("Changed. Custom sentence.")))
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(withId(R.id.replacement)).perform(replaceText("Updated"), closeSoftKeyboard())
+            onView(withId(android.R.id.button3)).perform(click())
+            onView(withId(R.id.input)).check(matches(withText("First. Custom sentence.")))
+            onView(withId(R.id.output)).check(matches(withText("Updated. Custom sentence.")))
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(withText(R.string.tts_override_paragraph)).perform(click())
+            onView(withId(android.R.id.button3)).perform(click())
+            onView(withId(R.id.input)).check(matches(withText("First. Second. Last.")))
+            onView(withId(R.id.input)).perform(replaceText("First. Custom paragraph."), closeSoftKeyboard())
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(withText(R.string.tts_override_sentence)).perform(click())
+            onView(withId(android.R.id.button3)).perform(click())
+            onView(withId(R.id.input)).check(matches(withText("First. Custom sentence.")))
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(withText(R.string.tts_override_paragraph)).perform(click())
+            onView(withId(android.R.id.button3)).perform(click())
+            onView(withId(R.id.input)).check(matches(withText("First. Custom paragraph.")))
+            onView(withId(R.id.output)).check(matches(withText("Updated. Custom paragraph.")))
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(withId(android.R.id.button2)).perform(click()) // Cancel rule.
+            onView(withId(android.R.id.button1)).perform(click()) // Done.
+        }
+    }
+
+    @Test
     fun paragraphPreviewUsesFullContextAndPreservesTheUnsavedMatchingUnit() {
         var saved: TTSOverrideCollections? = null
         ActivityScenario.launch(AiSettingsActivity::class.java).use { scenario ->
@@ -26,8 +68,7 @@ class TTSParagraphOverrideEditorTest {
                     context = activity,
                     initialCollections = TTSOverrideCollections(),
                     save = { saved = it },
-                    currentSentence = { TTSHelper.TTSLine("First.", 0, 6, 0) },
-                    currentParagraph = { "First. Second. Last." },
+                    previewContext = TTSOverridePreviewContext("First.", "First. Second. Last."),
                     createPreviewOutput = { throw AssertionError("Text preview must not initialize audio") },
                     pauseNarration = {},
                 ).show()

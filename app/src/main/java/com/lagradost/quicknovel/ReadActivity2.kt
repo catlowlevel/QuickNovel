@@ -2102,17 +2102,17 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 }
 
                 readPronunciationOverrides.setOnClickListener {
+                    val previewContext = viewModel.pronunciationPreviewContext()
                     bottomSheetDialog.dismiss()
                     TTSOverrideEditor(
                         this@ReadActivity2,
                         viewModel.pronunciationOverrideCollections(),
                         viewModel::updatePronunciationOverrides,
-                        currentSentence = { viewModel.ttsLine.value },
+                        previewContext = previewContext,
                         createPreviewOutput = {
                             AndroidTTSPreviewOutput(this@ReadActivity2, viewModel.ttsSpeed, viewModel.ttsPitch)
                         },
                         pauseNarration = viewModel::pauseForTTSPreview,
-                        currentParagraph = viewModel::pronunciationPreviewParagraph,
                         importStore = viewModel.pronunciationImportStore(),
                     )
                     .show()
