@@ -623,6 +623,7 @@ data class LiveChapterData(
     val ttsLines by lazy {
         ttsParseText(rendered.substring(0, rendered.length), index)
     }
+    internal val speechParagraphs by lazy { ttsParagraphRanges(rendered.toString()) }
 }
 
 data class ChapterUpdate(
@@ -1730,7 +1731,10 @@ class ReadActivityViewModel : ViewModel() {
 
     var ttsSession: TTSSession? = null
 
-    @Volatile private var speechOverrides = TTSOverrideEngine(emptyList())
+    private val speechPlans = TTSSpeechPlans()
+    private data class SpeechCacheEntry(val state: Pair<String, String?>, val lines: List<TTSPreparedSentence>)
+    private val speechChapterCache = java.util.IdentityHashMap<LiveChapterData, SpeechCacheEntry>()
+    internal val hasSpeechOverrides: Boolean get() = speechPlans.hasRules
     internal val pronunciationOverridesLive = MutableLiveData<List<TTSWordOverride>>(emptyList())
 
     internal fun pronunciationOverrideCollections(): TTSOverrideCollections =
@@ -1758,14 +1762,51 @@ class ReadActivityViewModel : ViewModel() {
             )
             .apply()
         val rules = collections.effectiveRules()
-        speechOverrides = TTSOverrideEngine(rules)
+        speechPlans.update(rules)
         pronunciationOverridesLive.value = rules
     }
 
     private fun refreshPronunciationOverrides() {
         val rules = pronunciationOverrideCollections().effectiveRules()
-        speechOverrides = TTSOverrideEngine(rules)
+        speechPlans.update(rules)
         pronunciationOverridesLive.postValue(rules)
+    }
+
+    internal fun speechParagraph(data: LiveChapterData, range: TTSParagraphRange): TTSSpeechParagraph =
+        speechPlans.paragraph(data.rendered.substring(range.start, range.end), range.start, data.index,
+            data.ttsLines.filter { it.startChar >= range.start && it.endChar <= range.end })
+
+    private fun preparedSpeech(data: LiveChapterData): List<TTSPreparedSentence> {
+        val state = speechPlans.stateKey
+        synchronized(speechChapterCache) {
+            speechChapterCache[data]?.takeIf { it.state == state }?.let { return it.lines }
+        }
+        val lines = data.speechParagraphs.flatMap { speechParagraph(data, it).sentences }
+        if (state == speechPlans.stateKey) synchronized(speechChapterCache) {
+            if (speechChapterCache.size >= 6 && !speechChapterCache.containsKey(data))
+                speechChapterCache.remove(speechChapterCache.keys.first())
+            speechChapterCache[data] = SpeechCacheEntry(state, lines)
+        }
+        return lines
+    }
+
+    internal fun overrideMatches(data: LiveChapterData, start: Int, end: Int): List<TTSOverrideMatch> =
+        if (!hasSpeechOverrides) emptyList() else data.speechParagraphs
+            .filter { it.start < end && it.end > start }
+            .flatMap { speechParagraph(data, it).preview.matches }
+            .mapNotNull {
+                val left = maxOf(start, it.start)
+                val right = minOf(end, it.end)
+                if (right > left) TTSOverrideMatch(left - start, right - start) else null
+            }
+
+    internal fun pronunciationPreviewParagraph(): String? {
+        val position = desiredTTSIndex ?: desiredIndex ?: return null
+        val source = (chapterData[position.index] as? Resource.Success)?.value ?: return null
+        val data = displayedChapter(source)
+        val range = data.speechParagraphs.firstOrNull { position.char < it.end }
+            ?: data.speechParagraphs.lastOrNull() ?: return null
+        return data.rendered.substring(range.start, range.end)
     }
 
     private lateinit var ttsBookId: String
@@ -1800,6 +1841,8 @@ class ReadActivityViewModel : ViewModel() {
             val previous = _currentTTSStatus
             _currentTTSStatus = value
             if (value == TTSHelper.TTSStatus.IsStopped) {
+                speechPlans.clear()
+                pronunciationOverridesLive.postValue(speechPlans.rules)
                 ttsPlaybackControl.reset()
                 sentenceStarts.clear()
                 _ttsProgress.postValue(null)
@@ -1911,11 +1954,11 @@ class ReadActivityViewModel : ViewModel() {
                 ttsSession.setSpeed(ttsSpeed)
                 ttsSession.setPitch(ttsPitch)
 
-                suspend fun awaitLines(chapter: Int): List<TTSHelper.TTSLine>? {
+                suspend fun awaitLines(chapter: Int): List<TTSPreparedSentence>? {
                     loadIndividualChapter(chapter)
                     while (isActive && currentTTSStatus != TTSHelper.TTSStatus.IsStopped) {
                         when (val data = chapterMutex.withLock { chapterData[chapter] }) {
-                            is Resource.Success -> return displayedChapter(data.value).ttsLines
+                            is Resource.Success -> return preparedSpeech(displayedChapter(data.value))
                             is Resource.Loading -> delay(100)
                             is Resource.Failure -> {
                                 showToast(data.errorString)
@@ -1958,22 +2001,22 @@ class ReadActivityViewModel : ViewModel() {
                 var ttsInnerIndex = if (resumeChapter != null) {
                     chapterMutex.withLock {
                         val data = (chapterData[index] as? Resource.Success)?.value
-                        if (data == null) bookmark?.resolveSentence(initialLines.size) ?: 0
+                        if (data == null) bookmark?.resolvePrepared(initialLines) { it } ?: initialLines.size
                         else {
                             val displayed = displayedChapter(data)
                             val migrated = bookmark?.let { saved ->
                                 if (saved.character != null) saved else saved.copy(character =
                                     legacyTtsSentenceCharacter(data.rendered.toString(), saved.sentence))
                             }
-                            migrated?.resolveSentence(initialLines, displayed::displayCharacter, data.ttsLines) ?: 0
+                            migrated?.resolvePrepared(initialLines, displayed::displayCharacter) ?: initialLines.size
                         }
                     }
                 } else {
-                    initialLines.sentenceAtCharacter(visible?.char ?: 0) ?: 0
+                    initialLines.atSource(visible?.char ?: 0) ?: initialLines.size
                 }
 
                 if (resumeChapter != null) {
-                    initialLines.getOrNull(ttsInnerIndex)?.let { line ->
+                    initialLines.getOrNull(ttsInnerIndex)?.source?.let { line ->
                         val inner = innerCharToIndex(index, line.startChar) ?: 0
                         desiredTTSIndex = ScrollIndex(index, inner, line.startChar)
                         val restored = ScrollIndex(index, inner, line.startChar)
@@ -1985,28 +2028,38 @@ class ReadActivityViewModel : ViewModel() {
                     }
                 }
 
-                suspend fun savePosition(chapter: Int, sentence: Int, line: TTSHelper.TTSLine) {
+                suspend fun savePosition(chapter: Int, prepared: TTSPreparedSentence) {
                     if (showingSummary(chapter)) return
-                    val character = chapterMutex.withLock {
+                    val line = prepared.source
+                    val data = chapterMutex.withLock {
                         if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) return
-                        (chapterData[chapter] as? Resource.Success)?.value?.let {
-                            displayedChapter(it).sourceCharacter(line.startChar)
-                        }
-                    }
-                    val position = TTSPlaybackBookmark(chapter, sentence, book.chapterId(chapter), character)
+                        (chapterData[chapter] as? Resource.Success)?.value
+                    } ?: return
+                    val displayed = displayedChapter(data)
+                    val character = displayed.sourceCharacter(line.startChar)
+                    val position = TTSPlaybackBookmark(
+                        chapter, data.ttsLines.sentenceAtCharacter(character) ?: 0, book.chapterId(chapter), character,
+                        displayed.sourceCharacter(prepared.paragraphStart), prepared.fingerprint, prepared.ordinal,
+                    )
                     synchronized(this@ReadActivityViewModel) {
                         if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) return
                         if (ttsBookmark != position) {
                             setKey(EPUB_TTS_POSITION, ttsBookId, position)
                             ttsBookmark = position
                         }
-                        rememberNarrationPosition(ReaderBookmark(chapter, position.chapterId, character ?: line.startChar))
+                        rememberNarrationPosition(ReaderBookmark(chapter, position.chapterId, character))
                     }
                 }
 
+                var publishedSpeechPlan: String? = null
+                var pendingSelection: TTSPreparedSentence? = initialLines.getOrNull(ttsInnerIndex)
                 var notifiedChapterAndStatus: Pair<Int, TTSHelper.TTSStatus>? = null
                 while (isActive && currentTTSStatus != TTSHelper.TTSStatus.IsStopped) {
-                    val lines = awaitLines(index) ?: break
+                    var lines = awaitLines(index) ?: break
+                    pendingSelection?.takeIf { it.source.index == index }?.let {
+                        ttsInnerIndex = lines.cursorIndex(it)
+                    }
+                    pendingSelection = null
                     // Empty chapters have no narration progress; don't retain the previous chapter.
                     if (lines.isEmpty()) _ttsProgress.postValue(null)
 
@@ -2058,9 +2111,34 @@ class ReadActivityViewModel : ViewModel() {
 
                         if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) break
 
-                        val line = lines[ttsInnerIndex]
-                        val nextLine = lines.getOrNull(ttsInnerIndex + 1)
-                        savePosition(index, ttsInnerIndex, line)
+                        val candidate = lines[ttsInnerIndex]
+                        val data = chapterMutex.withLock {
+                            (chapterData[index] as? Resource.Success)?.value?.let(::displayedChapter)
+                        } ?: break
+                        val range = data.speechParagraphs.firstOrNull { it.start == candidate.paragraphStart } ?: break
+                        val paragraph = speechPlans.enter(
+                            data.rendered.substring(range.start, range.end), range.start, index,
+                            data.ttsLines.filter { it.startChar >= range.start && it.endChar <= range.end },
+                        )
+                        val selected = paragraph.sentences.firstOrNull {
+                            it.fingerprint == candidate.fingerprint && it.ordinal == candidate.ordinal
+                        } ?: paragraph.sentences.atSource(candidate.source.startChar)?.let(paragraph.sentences::get)
+                        // Rebuild future paragraphs after edits; resolve the cursor by source/plan, never a stale index.
+                        lines = awaitLines(index) ?: break
+                        ttsInnerIndex = selected?.let { choice ->
+                            lines.indexOfFirst { it.fingerprint == choice.fingerprint && it.ordinal == choice.ordinal }
+                                .takeIf { it >= 0 }
+                        } ?: lines.atSource(candidate.source.startChar) ?: lines.size
+                        if (ttsInnerIndex !in lines.indices) break
+                        val prepared = lines[ttsInnerIndex]
+                        if (prepared.paragraphStart != paragraph.start) continue
+                        if (publishedSpeechPlan != paragraph.fingerprint) {
+                            publishedSpeechPlan = paragraph.fingerprint
+                            pronunciationOverridesLive.postValue(speechPlans.rules)
+                        }
+                        val line = prepared.source
+                        val next = lines.getOrNull(ttsInnerIndex + 1)
+                        savePosition(index, prepared)
                         if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) break
 
                         // if we are outside the app, then we post new desired location
@@ -2081,7 +2159,7 @@ class ReadActivityViewModel : ViewModel() {
 
                         // post visual
                         _ttsLine.postValue(line)
-                        _ttsProgress.postValue(TTSPlaybackProgress.from(lines, ttsInnerIndex))
+                        _ttsProgress.postValue(TTSPlaybackProgress.fromSource(data.ttsLines, line))
 
                         // A paused session can move its highlight without ever queueing speech.
                         val wasPaused = currentTTSStatus == TTSHelper.TTSStatus.IsPaused
@@ -2097,34 +2175,31 @@ class ReadActivityViewModel : ViewModel() {
 
                         val skip = ttsPlaybackControl.takeSkip()
                         if (skip != 0) {
+                            val fresh = awaitLines(index) ?: break
+                            val current = fresh.indexOfFirst {
+                                it.fingerprint == prepared.fingerprint && it.ordinal == prepared.ordinal
+                            }.takeIf { it >= 0 } ?: fresh.atSource(line.startChar) ?: fresh.lastIndex
+                            if (current < 0) break
                             val target =
-                                TTSSentencePosition(index, ttsInnerIndex).movedBy(skip, book.size()) {
+                                TTSSentencePosition(index, current).movedBy(skip, book.size()) {
                                     awaitLines(it)?.size
                                 } ?: return@withLock
                             index = target.chapter
                             ttsInnerIndex = target.sentence
+                            pendingSelection = awaitLines(index)?.getOrNull(ttsInnerIndex)
                             navigated = true
                             break
                         }
+                        // Refresh a paused sentence from its source anchor before queueing speech again.
+                        if (wasPaused) continue
                         if (currentTTSStatus != TTSHelper.TTSStatus.IsRunning) continue
 
-                        // Use one immutable rule snapshot for current and prefetched speech.
-                        // Highlighting, bookmarks and centering keep the original sentence.
-                        val overrides = speechOverrides
-                        val spokenLine = overrides.prepare(line)
-                        if (spokenLine == null) {
-                            ttsSession.interruptTTS()
-                            _ttsProgress.postValue(
-                                TTSPlaybackProgress.from(lines, ttsInnerIndex, sentenceFinished = true)
-                            )
-                            ttsInnerIndex++
-                            continue
-                        }
+                        val spokenLine = prepared.spoken
                         sentenceStarts.started(line)
                         // Start centering as this sentence is selected, including the first cold read.
                         val waitFor = ttsSession.speak(
                             spokenLine,
-                            nextLine?.let(overrides::prepare)
+                            next?.takeIf { it.paragraphStart == prepared.paragraphStart && it.fingerprint == prepared.fingerprint }?.spoken
                         ) {
                             currentTTSStatus != TTSHelper.TTSStatus.IsRunning || ttsPlaybackControl.hasPendingSkip
                         }
@@ -2149,8 +2224,11 @@ class ReadActivityViewModel : ViewModel() {
                         ) {
                             continue
                         }
-                        _ttsProgress.postValue(TTSPlaybackProgress.from(lines, ttsInnerIndex, sentenceFinished = true))
-                        ttsInnerIndex += 1
+                        _ttsProgress.postValue(TTSPlaybackProgress.fromSource(data.ttsLines, line,
+                            finished = next == null || next.source.startChar >= line.endChar))
+                        val fresh = awaitLines(index) ?: break
+                        ttsInnerIndex = fresh.cursorIndex(prepared, after = true)
+                        lines = fresh
                     }
                     if (currentTTSStatus == TTSHelper.TTSStatus.IsStopped) break
                     if (navigated) continue

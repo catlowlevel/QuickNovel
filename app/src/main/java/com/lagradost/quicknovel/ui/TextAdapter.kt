@@ -39,8 +39,6 @@ import com.lagradost.quicknovel.R
 import com.lagradost.quicknovel.ReadActivityViewModel
 import com.lagradost.quicknovel.SpanDisplay
 import com.lagradost.quicknovel.TTSHelper
-import com.lagradost.quicknovel.TTSReaderOverrideHighlights
-import com.lagradost.quicknovel.TTSWordOverride
 import com.lagradost.quicknovel.TextSpan
 import com.lagradost.quicknovel.databinding.SingleFailedBinding
 import com.lagradost.quicknovel.databinding.SingleFinishedChapterBinding
@@ -294,7 +292,6 @@ class TextAdapter(
     private var currentTTSLine: TTSHelper.TTSLine? = null
     private var blurUpcomingEnabled = viewModel.blurUpcomingTTS
     private var blurPlaybackStatus = viewModel.currentTTSStatus
-    private val overrideHighlights = TTSReaderOverrideHighlights()
     private var ttsChapters: Map<Int, LiveChapterData> = emptyMap()
 
     internal fun updateUpcomingBlur(enabled: Boolean, status: TTSHelper.TTSStatus) {
@@ -306,8 +303,7 @@ class TextAdapter(
         if ((wasActive || active) && itemCount > 0) notifyItemRangeChanged(0, itemCount)
     }
 
-    internal fun updatePronunciationRules(rules: List<TTSWordOverride>) {
-        overrideHighlights.updateRules(rules)
+    internal fun refreshPronunciationHighlights() {
         if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
     }
 
@@ -728,8 +724,8 @@ class TextAdapter(
                     }
                     val chapter = ttsChapters[obj.index]
                     val matches =
-                        if (overrideHighlights.enabled && chapter != null) {
-                            overrideHighlights.forParagraph(chapter.ttsLines, obj.index, obj.start, obj.end)
+                        if (viewModel.hasSpeechOverrides && chapter != null) {
+                            viewModel.overrideMatches(chapter, obj.start, obj.end)
                         } else emptyList()
                     val joined =
                         joinedHighlightsForParagraph(chapter?.joinedSentences.orEmpty(), obj.start, obj.end, matches)

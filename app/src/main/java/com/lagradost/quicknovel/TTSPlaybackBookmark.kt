@@ -9,7 +9,21 @@ internal data class TTSPlaybackBookmark(
     val chapterId: String,
     /** Character in the chapter before paragraph formatting; null for older saved positions. */
     val character: Int? = null,
+    val paragraphAnchor: Int? = null,
+    val planFingerprint: String? = null,
+    val preparedSentence: Int? = null,
 ) {
+    fun resolvePrepared(lines: List<TTSPreparedSentence>, displayCharacter: (Int) -> Int): Int? {
+        if (sentence < 0) return null
+        if (paragraphAnchor != null && planFingerprint != null && preparedSentence != null) {
+            lines.indexOfFirst {
+                it.paragraphStart == displayCharacter(paragraphAnchor) &&
+                    it.fingerprint == planFingerprint && it.ordinal == preparedSentence
+            }.takeIf { it >= 0 }?.let { return it }
+        }
+        return character?.takeIf { it >= 0 }?.let { lines.atSource(displayCharacter(it)) }
+    }
+
     fun resolveChapter(chapterIds: List<String>): Int? {
         if (chapter < 0 || sentence < 0 || chapterId.isBlank()) return null
         if (chapterIds.getOrNull(chapter) == chapterId) return chapter

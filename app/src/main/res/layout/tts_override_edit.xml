@@ -45,6 +45,30 @@
             android:textSize="12sp" />
 
         <TextView
+            style="@style/AppTextViewStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tts_override_match_within"
+            android:textSize="14sp" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/match_unit"
+            style="@style/Theme.Widget.Tabs.Pill"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:contentDescription="@string/tts_override_match_within" />
+
+        <TextView
+            android:id="@+id/match_unit_hint"
+            style="@style/AppTextViewStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="12dp"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/find_label"
             style="@style/AppTextViewStyle"
             android:layout_width="match_parent"

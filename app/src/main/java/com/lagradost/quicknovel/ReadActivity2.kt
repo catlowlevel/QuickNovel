@@ -1169,7 +1169,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
 
         observe(viewModel.floatingTTSControlsLive) { updateTTSControls() }
 
-        observe(viewModel.pronunciationOverridesLive) { rules -> textAdapter.updatePronunciationRules(rules) }
+        observe(viewModel.pronunciationOverridesLive) { textAdapter.refreshPronunciationHighlights() }
 
         observe(viewModel.blurUpcomingTTSLive) { enabled ->
             textAdapter.updateUpcomingBlur(enabled, viewModel.currentTTSStatus)
@@ -2112,6 +2112,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                             AndroidTTSPreviewOutput(this@ReadActivity2, viewModel.ttsSpeed, viewModel.ttsPitch)
                         },
                         pauseNarration = viewModel::pauseForTTSPreview,
+                        currentParagraph = viewModel::pronunciationPreviewParagraph,
                     )
                     .show()
                 }

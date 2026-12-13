@@ -3,6 +3,8 @@ package com.lagradost.quicknovel
 import java.util.UUID
 import java.util.regex.Matcher
 
+internal enum class TTSMatchUnit { Sentence, Paragraph }
+
 internal data class TTSWordOverride(
     val id: String = UUID.randomUUID().toString(),
     val find: String = "",
@@ -10,6 +12,7 @@ internal data class TTSWordOverride(
     val isRegex: Boolean = false,
     val caseSensitive: Boolean = false,
     val enabled: Boolean = true,
+    val matchUnit: TTSMatchUnit = TTSMatchUnit.Sentence,
 ) {
     enum class Error {
         EmptyFind,
@@ -60,6 +63,34 @@ internal data class TTSOverrideMatch(val start: Int, val end: Int)
 
 internal data class TTSOverridePreview(val text: String, val matches: List<TTSOverrideMatch>, val matchCount: Int)
 
+/** UTF-16 speech characters mapped back to displayed chapter coordinates. */
+internal data class TTSMappedText(
+    val text: String,
+    val sources: List<TTSOverrideMatch>,
+    val anchor: Int,
+    val matches: List<TTSOverrideMatch> = emptyList(),
+    val matchCount: Int = 0,
+) {
+    fun slice(start: Int, end: Int) = TTSMappedText(
+        text.substring(start, end), sources.subList(start, end),
+        sources.getOrNull(start)?.start ?: sources.lastOrNull()?.end ?: anchor,
+    )
+
+    fun sourceRange(start: Int = 0, end: Int = sources.size): TTSOverrideMatch {
+        val range = sources.subList(start, end)
+        return if (range.isEmpty()) {
+            val point = sources.getOrNull(start)?.start ?: sources.lastOrNull()?.end ?: anchor
+            TTSOverrideMatch(point, point)
+        } else TTSOverrideMatch(range.minOf { it.start }, range.maxOf { it.end })
+    }
+
+    companion object {
+        fun original(text: String, offset: Int = 0) = TTSMappedText(
+            text, text.indices.map { TTSOverrideMatch(offset + it, offset + it + 1) }, offset,
+        )
+    }
+}
+
 /** Compile once per rule edit; preserve original sentence positions and apply rules in list order. */
 internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
     private data class Replacement(val pattern: Regex, val text: String, val isRegex: Boolean)
@@ -92,11 +123,16 @@ internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
 
     /** Trace actual ordered replacements back to the user's original test text. */
     fun preview(text: String): TTSOverridePreview {
-        if (!hasRules) return TTSOverridePreview(text, emptyList(), 0)
-        var current = text
-        var sources: List<TTSOverrideMatch> = text.indices.map { TTSOverrideMatch(it, it + 1) }
-        val matched = mutableListOf<TTSOverrideMatch>()
-        var count = 0
+        val mapped = transform(TTSMappedText.original(text))
+        return TTSOverridePreview(mapped.text, mapped.matches, mapped.matchCount)
+    }
+
+    internal fun transform(input: TTSMappedText): TTSMappedText {
+        if (!hasRules) return input
+        var current = input.text
+        var sources = input.sources
+        val matched = input.matches.toMutableList()
+        var count = input.matchCount
         for (replacement in replacements) {
             val matcher = replacement.pattern.toPattern().matcher(current)
             val result = StringBuffer()
@@ -107,12 +143,7 @@ internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
                 count++
                 val start = matcher.start()
                 val end = matcher.end()
-                val original = sources.subList(start, end).filter { it.end > it.start }
-                val range =
-                    if (original.isEmpty()) TTSOverrideMatch(0, 0)
-                    else {
-                        TTSOverrideMatch(original.minOf { it.start }, original.maxOf { it.end })
-                    }
+                val range = TTSMappedText(current, sources, input.anchor).sourceRange(start, end)
                 if (range.end > range.start) matched += range
                 val previousLength = result.length
                 matcher.appendReplacement(result, template)
@@ -133,7 +164,7 @@ internal class TTSOverrideEngine(rules: List<TTSWordOverride>) {
                 merged[merged.lastIndex] = previous.copy(end = maxOf(previous.end, range.end))
             } else merged += range
         }
-        return TTSOverridePreview(current, merged, count)
+        return TTSMappedText(current, sources, input.anchor, merged, count)
     }
 
     /** Null means the rule removed all speech; never wait for an empty TTS utterance. */

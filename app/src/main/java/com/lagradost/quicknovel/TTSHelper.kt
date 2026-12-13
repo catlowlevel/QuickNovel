@@ -397,6 +397,8 @@ object TTSHelper {
         val startChar: Int,
         val endChar: Int,
         val index: Int,
+        /** Distinguish generated sentences sharing the same source range and spoken text. */
+        val speechId: String? = null,
     )
 
     enum class TTSStatus {

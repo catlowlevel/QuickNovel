@@ -226,9 +226,9 @@
     <string name="tts_override_local">Local</string>
     <string name="tts_override_global">Global</string>
     <string name="tts_override_scope_count">%1$s (%2$d)</string>
-    <string name="tts_override_local_description">This book only. Enabled local rules override matching global rules.</string>
-    <string name="tts_override_global_description">All books. Enabled local rules can override these.</string>
-    <string name="tts_override_duplicate_warning">A matching rule already exists in: %1$s. Rules in the same scope run in order. Enabled local rules take precedence over matching global rules.</string>
+    <string name="tts_override_local_description">This book only. Enabled local rules override matching global rules with the same matching unit. Paragraph rules run before sentence rules.</string>
+    <string name="tts_override_global_description">All books. Enabled local rules with the same matching unit can override these. Paragraph rules run before sentence rules.</string>
+    <string name="tts_override_duplicate_warning">A matching rule already exists in: %1$s. Rules run in order within each matching unit. Enabled local rules take precedence over matching global rules with the same unit.</string>
     <string name="tts_override_duplicate_summary">Duplicate match: %1$s</string>
     <string name="tts_override_scope">Scope</string>
     <string name="tts_override_scope_local_hint">Applies only to this book.</string>
@@ -247,12 +247,17 @@
     <string name="tts_override_edit">Edit rule</string>
     <string name="tts_override_find">Find</string>
     <string name="tts_override_pattern">Pattern</string>
+    <string name="tts_override_match_within">Match within</string>
+    <string name="tts_override_sentence">Sentence</string>
+    <string name="tts_override_paragraph">Paragraph</string>
+    <string name="tts_override_sentence_hint">Match each spoken sentence after paragraph rules have run.</string>
+    <string name="tts_override_paragraph_hint">Match across sentences within one displayed paragraph. During narration, changes apply from the next paragraph.</string>
     <string name="tts_override_replacement">Read as</string>
     <string name="tts_override_replacement_hint">Matches inside words; empty skips matched text.</string>
     <string name="tts_override_regex_hint">Use $1 or ${name} for groups. Empty skips matches.</string>
     <string name="tts_override_regex_short">Regex</string>
     <string name="tts_override_show_help">Regex help</string>
-    <string name="tts_regex_intro">Use patterns for flexible matching. Leave Regex off for simple text replacements.</string>
+    <string name="tts_regex_intro">Use patterns for flexible matching. Leave Regex off for simple text replacements. Match within chooses sentence or paragraph boundaries; paragraph rules run first.</string>
     <string name="tts_regex_patterns">Patterns</string>
     <string name="tts_regex_repetitions">Repetitions</string>
     <string name="tts_regex_word_code" translatable="false">\\bcat\\b</string>
@@ -283,7 +288,7 @@
     <string name="tts_regex_replacement_escape_description">Literal dollar sign · literal backslash in Read as.</string>
     <string name="tts_regex_replacement_escape_examples">\\$5 → $5\nfolder\\\\file → folder\\file</string>
     <string name="tts_regex_empty_replacement">Leave Read as empty to skip matched text during speech.</string>
-    <string name="tts_regex_tips">Type single backslashes in Pattern. Matching ignores case unless Case sensitive is on. Rules run in order on speech segments. Preview checks the combined result before saving.</string>
+    <string name="tts_regex_tips">Type single backslashes in Pattern. Matching ignores case unless Case sensitive is on. Paragraph rules run first, then sentence rules, in order within each group. Preview line breaks separate paragraphs. Preview checks the combined result before saving.</string>
     <string name="tts_override_regex">Regular expression</string>
     <string name="tts_override_literal">Text match</string>
     <string name="tts_override_case_sensitive">Case sensitive</string>
@@ -309,7 +314,7 @@
         <item quantity="other">%d matches</item>
     </plurals>
     <string name="tts_override_back">Back</string>
-    <string name="tts_override_preview_hint">Enter text to preview.</string>
+    <string name="tts_override_preview_hint">Enter text to preview. Line breaks separate paragraphs.</string>
     <string name="tts_override_preview_silent">Nothing to read after applying rules.</string>
     <string name="tts_override_preview_audio_hint">Reading pauses book narration.</string>
     <string name="tts_override_preview_failed">Could not read the preview. Check your text-to-speech voice and try again.</string>

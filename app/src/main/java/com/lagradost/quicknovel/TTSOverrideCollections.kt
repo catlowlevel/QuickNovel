@@ -8,6 +8,7 @@ internal enum class TTSOverrideScope {
 }
 
 internal fun TTSWordOverride.hasSameMatch(other: TTSWordOverride): Boolean =
+    matchUnit == other.matchUnit &&
     isRegex == other.isRegex &&
         caseSensitive == other.caseSensitive &&
         find.equals(other.find, ignoreCase = !isRegex && !caseSensitive)
@@ -21,6 +22,9 @@ internal data class TTSOverrideCollections(
             TTSOverrideScope.Local -> local
             TTSOverrideScope.Global -> global
         }
+
+    fun orderedRules(scope: TTSOverrideScope): List<TTSWordOverride> =
+        rules(scope).sortedBy { if (it.matchUnit == TTSMatchUnit.Paragraph) 0 else 1 }
 
     fun withRules(scope: TTSOverrideScope, rules: List<TTSWordOverride>): TTSOverrideCollections =
         when (scope) {

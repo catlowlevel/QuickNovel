@@ -38,6 +38,7 @@ internal class TTSOverrideEditor(
     private val currentSentence: () -> TTSHelper.TTSLine?,
     private val createPreviewOutput: () -> TTSPreviewOutput,
     private val pauseNarration: () -> Unit,
+    private val currentParagraph: () -> String? = { null },
 ) {
     private class MatchHighlight(color: Int) : BackgroundColorSpan(color)
 
@@ -45,7 +46,7 @@ internal class TTSOverrideEditor(
         initialCollections.copy(local = initialCollections.local.toList(), global = initialCollections.global.toList())
     private var scope = TTSOverrideScope.Local
     private val rules: List<TTSWordOverride>
-        get() = collections.rules(scope)
+        get() = collections.orderedRules(scope)
 
     private val inflater = LayoutInflater.from(context)
     private val binding = TtsOverrideListBinding.inflate(inflater)
@@ -197,6 +198,10 @@ internal class TTSOverrideEditor(
             if (scope == TTSOverrideScope.Local) R.string.tts_override_local else R.string.tts_override_global
         )
 
+    private fun unitName(unit: TTSMatchUnit): String = context.getString(
+        if (unit == TTSMatchUnit.Paragraph) R.string.tts_override_paragraph else R.string.tts_override_sentence,
+    )
+
     private fun commit(updated: List<TTSWordOverride>, target: TTSOverrideScope = scope) {
         commitCollections(collections.withRules(target, updated))
     }
@@ -217,6 +222,15 @@ internal class TTSOverrideEditor(
         fields.regex.isChecked = original.isRegex
         fields.caseSensitive.isChecked = original.caseSensitive
         fields.enabled.isChecked = original.enabled
+        TTSMatchUnit.entries.forEach { unit ->
+            fields.matchUnit.addTab(fields.matchUnit.newTab().setText(unitName(unit)))
+        }
+        fields.matchUnit.getTabAt(original.matchUnit.ordinal)?.select()
+        fun selectedUnit() = TTSMatchUnit.entries[fields.matchUnit.selectedTabPosition]
+        fun updateUnitHint() {
+            fields.matchUnitHint.setText(if (selectedUnit() == TTSMatchUnit.Paragraph)
+                R.string.tts_override_paragraph_hint else R.string.tts_override_sentence_hint)
+        }
         TTSOverrideScope.entries.forEach { entry ->
             fields.scope.addTab(fields.scope.newTab().setText(scopeName(entry)), entry == editingScope)
         }
@@ -249,6 +263,7 @@ internal class TTSOverrideEditor(
                     find = fields.find.text.toString(),
                     isRegex = fields.regex.isChecked,
                     caseSensitive = fields.caseSensitive.isChecked,
+                    matchUnit = selectedUnit(),
                 )
             val duplicates = collections.duplicateScopes(draft, sourceScope)
             fields.duplicateWarning.isVisible = draft.find.isNotEmpty() && duplicates.isNotEmpty()
@@ -271,6 +286,12 @@ internal class TTSOverrideEditor(
             updateDuplicateWarning()
         }
         fields.caseSensitive.setOnCheckedChangeListener { _, _ -> updateDuplicateWarning() }
+        fields.matchUnit.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) { updateUnitHint(); updateDuplicateWarning() }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        updateUnitHint()
         fields.find.doAfterTextChanged { updateDuplicateWarning() }
         updateReplacementHint()
         updateDuplicateWarning()
@@ -282,6 +303,7 @@ internal class TTSOverrideEditor(
                     isRegex = fields.regex.isChecked,
                     caseSensitive = fields.caseSensitive.isChecked,
                     enabled = fields.enabled.isChecked,
+                    matchUnit = selectedUnit(),
                 )
             val validation = rule.validationError()
             val error =
@@ -323,6 +345,8 @@ internal class TTSOverrideEditor(
                             preview(
                                 collections.saveRule(draft, sourceScope, selectedScope()).effectiveRules(),
                                 ::showEditor,
+                                paragraphContext = draft.matchUnit == TTSMatchUnit.Paragraph ||
+                                    collections.effectiveRules().any { it.enabled && it.matchUnit == TTSMatchUnit.Paragraph },
                             )
                         }
                     },
@@ -377,9 +401,12 @@ internal class TTSOverrideEditor(
         popup.show()
     }
 
-    private fun preview(previewRules: List<TTSWordOverride>, returnTo: () -> Unit) {
+    private fun preview(
+        previewRules: List<TTSWordOverride>, returnTo: () -> Unit,
+        paragraphContext: Boolean = previewRules.any { it.enabled && it.matchUnit == TTSMatchUnit.Paragraph },
+    ) {
         val fields = TtsOverridePreviewBinding.inflate(inflater)
-        val engine = TTSOverrideEngine(previewRules)
+        val engine = TTSSpeechPlanner(previewRules)
         val matchColor = ColorUtils.setAlphaComponent(context.colorFromAttribute(android.R.attr.colorAccent), 80)
         var speechText = ""
         val playback =
@@ -395,7 +422,8 @@ internal class TTSOverrideEditor(
                 failed = { Toast.makeText(context, R.string.tts_override_preview_failed, Toast.LENGTH_SHORT).show() },
             )
         // Take the current sentence when opening; later narration cannot overwrite test input.
-        fields.input.setText(currentSentence()?.speakOutMsg.orEmpty())
+        fields.input.setText(if (paragraphContext) currentParagraph() ?: currentSentence()?.speakOutMsg.orEmpty()
+            else currentSentence()?.speakOutMsg.orEmpty())
         fun update() {
             playback.stop()
             val text = fields.input.text.toString()
@@ -447,8 +475,10 @@ internal class TTSOverrideEditor(
         val rule = rules[index]
         PopupMenu(context, anchor).apply {
             menu.add(0, 1, 0, R.string.tts_override_edit)
-            menu.add(0, 2, 1, R.string.tts_override_move_up).isEnabled = index > 0
-            menu.add(0, 3, 2, R.string.tts_override_move_down).isEnabled = index < rules.lastIndex
+            val group = rules.filter { it.matchUnit == rule.matchUnit }
+            val withinGroup = group.indexOfFirst { it.id == id }
+            menu.add(0, 2, 1, R.string.tts_override_move_up).isEnabled = withinGroup > 0
+            menu.add(0, 3, 2, R.string.tts_override_move_down).isEnabled = withinGroup < group.lastIndex
             menu.add(0, 4, 3, R.string.delete)
             val toGlobal = scope == TTSOverrideScope.Local
             menu.add(0, 5, 4, if (toGlobal) R.string.tts_override_move_global else R.string.tts_override_move_local)
@@ -499,8 +529,10 @@ internal class TTSOverrideEditor(
 
     private fun move(id: String, offset: Int) {
         val index = rules.indexOfFirst { it.id == id }
-        val destination = index + offset
-        if (index < 0 || destination !in rules.indices) return
+        if (index < 0) return
+        val group = rules.filter { it.matchUnit == rules[index].matchUnit }
+        val next = group.getOrNull(group.indexOfFirst { it.id == id } + offset) ?: return
+        val destination = rules.indexOfFirst { it.id == next.id }
         commit(rules.toMutableList().apply { add(destination, removeAt(index)) })
     }
 
@@ -513,12 +545,15 @@ internal class TTSOverrideEditor(
         override fun onBindViewHolder(holder: RuleHolder, position: Int) {
             val rule = rules[position]
             with(holder.binding) {
+                unitHeading.isVisible = position == 0 || rules[position - 1].matchUnit != rule.matchUnit
+                unitHeading.text = unitName(rule.matchUnit)
                 find.text = rule.find
                 replacement.text =
                     if (rule.replacement.isEmpty()) context.getString(R.string.tts_override_remove_match)
                     else context.getString(R.string.tts_override_read_as, rule.replacement)
                 options.text =
                     listOfNotNull(
+                            unitName(rule.matchUnit),
                             context.getString(
                                 if (rule.isRegex) R.string.tts_override_regex else R.string.tts_override_literal
                             ),
